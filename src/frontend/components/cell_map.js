@@ -10,7 +10,13 @@
 //   area: GeoJSON (líneas, WGS84) con el límite del área piloto, una línea por comarca
 //   dark: tema oscuro (el mapa de fondo se oscurece y el límite se dibuja claro)
 //   selected: zone_id de la celda seleccionada (o null)
-//   view: {id, center: [lat, lon], zoom}: el mapa solo se mueve cuando cambia view.id (búsqueda), no al pulsar
+//   basins: GeoJSON (polígonos, WGS84) de las cuencas que drenan al área (o null): id, cauce, principal (se dibuja)
+//   selected_basin: id de la cuenca de la celda seleccionada (o null), que se resalta
+//   show_basins: muestra la capa de cuencas (al pedir "ver la cuenca" desde la ficha)
+//   view: {id, center: [lat, lon], zoom, bounds}: el mapa solo se mueve cuando cambia view.id (búsqueda o "ver la
+//         cuenca"), no al pulsar; con bounds ([oeste, sur, este, norte]) encuadra ese recuadro
+//   card: lo que dice la tarjeta flotante de la celda seleccionada (o null): {place, where, level, color, summary,
+//         observed, water}, en lenguaje llano
 //   height: alto del mapa en píxeles
 // Devuelve a Python el evento "cell" con el zone_id pulsado (0 si se pulsa fuera de las celdas).
 
@@ -39,10 +45,10 @@ function baseStyle(dark) {
 }
 // Cada casilla del control de capas muestra u oculta una o varias capas del mapa
 const LAYERS = [
-  { ids: ["cells"], label: "Susceptibilidad (celdas)", visible: true },
-  { ids: ["area"], label: "Límite de València, L'Horta Sud y L'Horta Oest", visible: false },
-  { ids: ["observed"], label: "Inundado en la DANA (observado)", visible: false },
-  { ids: ["selected"], label: "Celda seleccionada", visible: true },
+  { ids: ["cells"], label: "Riesgo de inundación estimado", visible: true },
+  { ids: ["observed"], label: "Lo que se inundó en la DANA de 2024", visible: false },
+  { ids: ["basins", "basin-selected"], label: "Cuencas: de dónde viene el agua", visible: false },
+  { ids: ["area"], label: "Límite del área estudiada", visible: false },
 ];
 
 // --- Carga de MapLibre (una sola vez por página) ---------------------------------------------------------------
@@ -206,8 +212,15 @@ function matchExpression(property, values, fallback) {
   return ["match", ["get", property], ...Object.entries(values).flat(), fallback];
 }
 
+const EMPTY = { type: "FeatureCollection", features: [] };
+
+function basinFilter(id) {
+  return ["==", ["get", "id"], id ?? -1];
+}
+
 function addLayers(map, g, data) {
   map.addSource("cells", { type: "geojson", data: cellFeatures(g) });
+  map.addSource("basins", { type: "geojson", data: data.basins ?? EMPTY });
   map.addSource("area", { type: "geojson", data: data.area ?? { type: "FeatureCollection", features: [] } });
   map.addSource("observed", { type: "geojson", data: observedCellFeatures(g) });
   map.addSource("selected", { type: "geojson", data: selectedFeature(g, data.selected) });
@@ -226,25 +239,143 @@ function addLayers(map, g, data) {
     paint: { "fill-color": matchExpression("severity", data.observed_colors, "#000000"),
       "fill-opacity": matchExpression("severity", data.observed_opacity, 0), "fill-antialias": false },
   });
+  // Cuencas: solo el contorno (no compiten con los colores de las celdas); la de la celda seleccionada, más gruesa
+  const basinColor = data.dark ? "#E0E0E0" : "#2B2B2B";
+  map.addLayer({
+    id: "basins", type: "line", source: "basins", filter: ["==", ["get", "principal"], true],
+    layout: { visibility: "none" },
+    paint: { "line-color": basinColor, "line-width": 1.2, "line-dasharray": [3, 2], "line-opacity": 0.8 },
+  });
+  map.addLayer({
+    id: "basin-selected", type: "line", source: "basins", filter: basinFilter(data.selected_basin),
+    layout: { visibility: "none" }, paint: { "line-color": basinColor, "line-width": 3 },
+  });
   map.addLayer({ id: "selected", type: "line", source: "selected",
     paint: { "line-color": data.dark ? "#FFFFFF" : "#000000", "line-width": 3 } });
 }
 
-function layerControl(map) {
-  const box = document.createElement("div");
+function setLayerVisible(map, layer, visible) {
+  for (const id of layer.ids) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+  // La leyenda solo explica lo que se ve
+  const legendPart = map.getContainer().querySelector(`[data-legend="${layer.ids[0]}"]`);
+  if (legendPart) legendPart.hidden = !visible;
+}
+
+function layerControl(map, inputs) {
+  // Plegable, como en un visor cartográfico: abierto al entrar, se cierra pulsando el título
+  const box = document.createElement("details");
   box.className = "maplibregl-ctrl maplibregl-ctrl-group dana-layers";
+  box.open = true;
+  const title = document.createElement("summary");
+  title.textContent = "Capas";
+  box.appendChild(title);
   for (const layer of LAYERS) {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = layer.visible;
-    input.onchange = () => {
-      for (const id of layer.ids) map.setLayoutProperty(id, "visibility", input.checked ? "visible" : "none");
-    };
+    input.onchange = () => setLayerVisible(map, layer, input.checked);
+    inputs[layer.ids[0]] = input;
     label.append(input, ` ${layer.label}`);
     box.appendChild(label);
   }
   return { onAdd: () => box, onRemove: () => box.remove() };
+}
+
+function swatch(color, label, opacity = 1) {
+  const row = document.createElement("div");
+  row.className = "dana-legend-row";
+  const box = document.createElement("span");
+  box.className = "dana-swatch";
+  box.style.background = color;
+  box.style.opacity = opacity;
+  row.append(box, label);
+  return row;
+}
+
+function legendControl(data) {
+  // Leyenda flotante, sin cifras: qué significa cada color de las capas que se ven
+  const box = document.createElement("div");
+  box.className = "maplibregl-ctrl dana-legend";
+  const risk = document.createElement("div");
+  risk.dataset.legend = "cells";
+  const riskTitle = document.createElement("strong");
+  riskTitle.textContent = "Riesgo estimado";
+  risk.appendChild(riskTitle);
+  for (const level of [...LEVELS].reverse()) risk.appendChild(swatch(data.colors[level], level));
+  const observed = document.createElement("div");
+  observed.dataset.legend = "observed";
+  observed.hidden = true;
+  const observedTitle = document.createElement("strong");
+  observedTitle.textContent = "Inundado en la DANA";
+  observed.appendChild(observedTitle);
+  for (const severity of [...SEVERITIES].reverse()) observed.appendChild(swatch(data.observed_colors[severity], severity));
+  box.append(risk, observed);
+  return { onAdd: () => box, onRemove: () => box.remove() };
+}
+
+function infoCard(state) {
+  // Tarjeta flotante de la celda pulsada: lo esencial en lenguaje llano (los números, en la ficha técnica)
+  const box = document.createElement("div");
+  box.className = "maplibregl-ctrl dana-card";
+  box.hidden = true;
+  state.cardEl = box;
+  return { onAdd: () => box, onRemove: () => box.remove() };
+}
+
+function renderCard(state, card) {
+  const box = state.cardEl;
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = false;
+  box.classList.toggle("dana-hint", !card);
+  // Sin celda elegida, la tarjeta solo dice qué hacer
+  if (!card) {
+    box.textContent = "Pulsa en el mapa o busca tu calle para ver el riesgo de esa zona";
+    return;
+  }
+  const close = document.createElement("button");
+  close.className = "dana-card-close";
+  close.type = "button";
+  close.title = "Cerrar";
+  close.textContent = "×";
+  close.onclick = () => { box.hidden = true; };
+  const place = document.createElement("div");
+  place.className = "dana-card-place";
+  place.textContent = card.place;
+  const where = document.createElement("div");
+  where.className = "dana-card-where";
+  where.textContent = card.where;
+  where.hidden = !card.where;
+  const badge = document.createElement("div");
+  badge.className = "dana-card-badge";
+  badge.style.background = card.color;
+  badge.textContent = `Riesgo ${card.level.toUpperCase()}`;
+  box.append(close, place, where, badge);
+  for (const text of [card.summary, card.observed, card.water]) {
+    if (!text) continue;
+    const line = document.createElement("p");
+    line.textContent = text;
+    box.appendChild(line);
+  }
+  const more = document.createElement("div");
+  more.className = "dana-card-more";
+  more.textContent = "Más datos en la ficha técnica, debajo del mapa";
+  box.appendChild(more);
+}
+
+function moveTo(map, view) {
+  if (view.bounds) {
+    map.fitBounds([[view.bounds[0], view.bounds[1]], [view.bounds[2], view.bounds[3]]], { padding: 30 });
+  } else {
+    map.flyTo({ center: [view.center[1], view.center[0]], zoom: view.zoom });
+  }
+}
+
+function showBasins(state) {
+  const layer = LAYERS.find((l) => l.ids[0] === "basins");
+  setLayerVisible(state.map, layer, true);
+  if (state.inputs?.basins) state.inputs.basins.checked = true;
 }
 
 export default async function ({ data, parentElement, setTriggerValue }) {
@@ -267,13 +398,17 @@ export default async function ({ data, parentElement, setTriggerValue }) {
   state.resizer ??= new ResizeObserver(() => state.map?.resize());
   state.resizer.observe(root);
 
-  // Misma cuadrícula y mismo tema: solo se actualizan la celda seleccionada y, si hay una búsqueda nueva, la vista
+  // Misma cuadrícula y mismo tema: solo se actualizan la celda y la cuenca seleccionadas y, si hay una búsqueda nueva
+  // o se pide ver una cuenca, la vista
   if (state.map && state.gridCodes === data.grid.codes && state.dark === data.dark) {
     state.data = data;
     state.map.getSource("selected")?.setData(selectedFeature(state.grid, data.selected));
+    renderCard(state, data.card);
+    if (state.map.getLayer("basin-selected")) state.map.setFilter("basin-selected", basinFilter(data.selected_basin));
     if (data.view.id !== state.viewId) {
       state.viewId = data.view.id;
-      state.map.flyTo({ center: [data.view.center[1], data.view.center[0]], zoom: data.view.zoom });
+      if (data.show_basins) showBasins(state);
+      moveTo(state.map, data.view);
     }
     return state.cleanup;
   }
@@ -289,23 +424,23 @@ export default async function ({ data, parentElement, setTriggerValue }) {
     center: [data.view.center[1], data.view.center[0]],
     zoom: data.view.zoom,
     attributionControl: { compact: false },
-    // La rueda solo hace zoom con Ctrl (o Cmd): así, al bajar por la página con el cursor encima, no se hace zoom sin
-    // querer. En el móvil, un dedo desplaza la página y dos mueven el mapa
-    cooperativeGestures: true,
-    locale: {
-      "CooperativeGesturesHandler.WindowsHelpText": "Usa Ctrl + rueda del ratón para hacer zoom en el mapa",
-      "CooperativeGesturesHandler.MacHelpText": "Usa ⌘ + rueda del ratón para hacer zoom en el mapa",
-      "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa",
-    },
+    // Con el cursor encima del mapa, la rueda del ratón hace zoom directamente (sin Ctrl). Al bajar por la página con
+    // la rueda, conviene apartar el cursor del mapa
+    scrollZoom: true,
   });
   state.map = map;
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
-  map.addControl(layerControl(map), "top-right");
+  state.inputs = {};
+  map.addControl(layerControl(map, state.inputs), "top-right");
+  map.addControl(legendControl(data), "bottom-right");
+  map.addControl(infoCard(state), "top-left");
+  renderCard(state, data.card);
   // Las celdas se añaden en cuanto está el estilo, sin esperar a las teselas del mapa de fondo (vienen de
   // OpenStreetMap). data-map-ready marca que ya se ven las celdas
   map.once("style.load", () => {
     addLayers(map, grid, state.data);
+    if (state.data.show_basins) showBasins(state);
     const onData = (event) => {
       if (event.sourceId !== "cells" || !map.isSourceLoaded("cells")) return;
       map.off("sourcedata", onData);

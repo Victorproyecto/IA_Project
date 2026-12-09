@@ -5,11 +5,11 @@ import logging
 import pandas as pd
 
 from src.config import (
-    DATA_SOURCES_FILE, EXTERNAL_TEST_EXTENT, EXTERNAL_TEST_FILE, FEATURES, FLOOD_EVENTS_FILE, FLOOD_MIN_FRACTION,
+    BASINS_FILE, DATA_SOURCES_FILE, DRAINAGE_FILE, EXTERNAL_TEST_EXTENT, EXTERNAL_TEST_FILE, FEATURES, FLOOD_EVENTS_FILE, FLOOD_MIN_FRACTION,
     GEOLOGY_DOMINANT_MIN_FRACTION, GEOLOGY_GROUPS, GEOLOGY_LABELS, MAX_NON_URBAN_FRACTION, MAX_SEA_FRACTION, PILOT_EXTENT,
-    PILOT_MUNICIPALITIES, PROCESSED_DIR, SNCZI_COLUMN, TRAINING_FILE, ZONES_FILE,
+    PILOT_MUNICIPALITIES, PROCESSED_DIR, SNCZI_COLUMN, TRAINING_FILE, ZONE_BASINS_FILE, ZONES_FILE,
 )
-from src.pipeline import blocks, checks, features, sources
+from src.pipeline import basins, blocks, checks, features, sources
 from src.pipeline.grid import build_grid, slope_from_altitude
 
 log = logging.getLogger("pipeline")
@@ -104,6 +104,11 @@ def main() -> None:
     events.to_parquet(FLOOD_EVENTS_FILE)
     training.to_parquet(TRAINING_FILE)
     external.to_parquet(EXTERNAL_TEST_FILE)
+    # Cuenca de la que viene el agua de cada celda: contexto para la aplicación, opcional (no es variable del modelo)
+    if BASINS_FILE.exists() and DRAINAGE_FILE.exists():
+        basins.assign(zones).to_parquet(ZONE_BASINS_FILE)
+    else:
+        log.warning("sin cuencas vertientes (python -m src.pipeline.basins): la ficha no dirá de dónde viene el agua")
     sources.data_sources_table(pd.Timestamp.now().floor("s")).to_csv(DATA_SOURCES_FILE, index=False)
 
 

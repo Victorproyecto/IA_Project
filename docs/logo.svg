@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="560" height="140" viewBox="0 0 560 140" role="img" aria-label="DANA Predictor">
-  <title>DANA Predictor</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="140" viewBox="0 0 560 140" role="img" aria-label="INUNDAI">
+  <title>INUNDAI</title>
   <!-- Icono: celdas de 100 m con los colores de riesgo del mapa (Bajo, Medio, Alto) y una ola de agua encima -->
   <defs>
     <clipPath id="tile"><rect x="10" y="10" width="120" height="120" rx="22"/></clipPath>
@@ -23,7 +23,7 @@
   </g>
   <!-- Nombre -->
   <text x="156" y="78" font-family="'Cascadia Code', Consolas, monospace" font-size="46" font-weight="700"
-        fill="#1F2A36">DANA PREDICTOR</text>
+        fill="#1F2A36">INUNDAI</text>
   <text x="158" y="110" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="#4A5563">Mapa de riesgo de
     inundación urbana</text>
 </svg>

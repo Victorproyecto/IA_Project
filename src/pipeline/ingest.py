@@ -211,8 +211,8 @@ def build_municipalities() -> None:
     munis.clip(area.iloc[0]).to_file(_output("municipalities"), driver="GPKG")
 
 
-def build_channels() -> None:
-    """Cauces principales: el nuevo cauce del Turia y los cursos naturales con nombre del IGN.
+def main_channels() -> gpd.GeoDataFrame:
+    """Cauces principales de toda la descarga: el nuevo cauce del Turia y los cursos naturales con nombre del IGN.
 
     Se descartan acequias y canales de riego (forman una red muy densa que no distingue nada), los tramos
     subterráneos (no pueden desbordarse en superficie; el IGN guarda así 10,5 km del antiguo cauce del Turia bajo
@@ -226,17 +226,17 @@ def build_channels() -> None:
         & (courses["situaciond"] == "En superficie")
         & ~name.isin(EXCLUDED_CHANNEL_NAMES)
     )
-    channels = courses.loc[main, ["nombre", "tipo_cursod", "geometry"]].rename(columns={"tipo_cursod": "tipo"})
-    channels.clip(box(*_area(margin_m=CHANNEL_MARGIN_M))).to_file(_output("channels"), driver="GPKG")
+    return courses.loc[main, ["nombre", "tipo_cursod", "geometry"]].rename(columns={"tipo_cursod": "tipo"})
 
 
-def hand_from_flowdir(flowdir: np.ndarray, dem: np.ndarray, drain: np.ndarray) -> np.ndarray:
-    """Altura de cada píxel sobre el píxel en que acaba su agua siguiendo la dirección del flujo (D8).
+def build_channels() -> None:
+    """Cauces principales (main_channels) recortados a la zona de datos, con margen."""
+    main_channels().clip(box(*_area(margin_m=CHANNEL_MARGIN_M))).to_file(_output("channels"), driver="GPKG")
 
-    El camino acaba en un píxel de desagüe (drain: cauce o mar), en un punto sin salida (la Albufera, que no está a
-    0 m) o en el borde del MDT por donde sale el agua. Se resuelve saltando de destino en destino: cada paso duplica la
-    distancia recorrida, así que bastan unas decenas de pasos para todo el MDT.
-    """
+
+def flow_targets(flowdir: np.ndarray) -> np.ndarray:
+    """Píxel al que va el agua de cada píxel según la dirección del flujo D8, como índice plano (fila * columnas +
+    columna). Un píxel sin salida (borde, zona plana sin resolver, sin datos) se apunta a sí mismo."""
     rows, cols = flowdir.shape
     index = np.arange(rows * cols).reshape(rows, cols)
     target = index.copy()
@@ -245,12 +245,43 @@ def hand_from_flowdir(flowdir: np.ndarray, dem: np.ndarray, drain: np.ndarray) -
         r2, c2 = r + dr, c + dc
         inside = (r2 >= 0) & (r2 < rows) & (c2 >= 0) & (c2 < cols)
         target[r[inside], c[inside]] = r2[inside] * cols + c2[inside]
-    target = target.ravel()
-    target[drain.ravel()] = index.ravel()[drain.ravel()]
-    while not np.array_equal(jumped := target[target], target):
-        target = jumped
+    return target.ravel()
+
+
+def path_ends(target: np.ndarray, drain: np.ndarray) -> np.ndarray:
+    """Píxel en que acaba el agua de cada píxel (índice plano): el primer píxel de desagüe (drain, plano) de su camino o,
+    si no llega a ninguno, el punto sin salida en que se detiene. Se resuelve saltando de destino en destino: cada paso
+    duplica la distancia recorrida, así que bastan unas decenas de pasos para todo el MDT."""
+    end = target.copy()
+    end[drain] = np.nonzero(drain)[0]
+    while not np.array_equal(jumped := end[end], end):
+        end = jumped
+    return end
+
+
+def flow_direction(burned: np.ndarray, transform, crs) -> np.ndarray:
+    """Dirección del flujo D8 (codificación de pysheds) de un MDT ya rebajado en los cauces: pysheds rellena los pozos
+    y las depresiones y resuelve las zonas planas. NaN = sin datos."""
+    no_value = -9999.0
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "mdt_rebajado.tif"
+        with rasterio.open(path, "w", driver="GTiff", height=burned.shape[0], width=burned.shape[1], count=1,
+                           dtype="float32", crs=crs, transform=transform, nodata=no_value) as dst:
+            dst.write(np.where(np.isnan(burned), no_value, burned).astype("float32"), 1)
+        grid = Grid.from_raster(str(path))
+        conditioned = grid.resolve_flats(grid.fill_depressions(grid.fill_pits(grid.read_raster(str(path)))))
+        return np.asarray(grid.flowdir(conditioned))
+
+
+def hand_from_flowdir(flowdir: np.ndarray, dem: np.ndarray, drain: np.ndarray) -> np.ndarray:
+    """Altura de cada píxel sobre el píxel en que acaba su agua siguiendo la dirección del flujo (D8).
+
+    El camino acaba en un píxel de desagüe (drain: cauce o mar), en un punto sin salida (la Albufera, que no está a
+    0 m) o en el borde del MDT por donde sale el agua.
+    """
+    end = path_ends(flow_targets(flowdir), drain.ravel())
     altitude = dem.ravel()
-    return (altitude - altitude[target]).reshape(rows, cols)
+    return (altitude - altitude[end]).reshape(dem.shape)
 
 
 def build_hand() -> None:
@@ -273,17 +304,7 @@ def build_hand() -> None:
                         dtype="uint8").astype(bool)
     drain = (streams | (dem == SEA_ALTITUDE_M)) & ~np.isnan(dem)
     burned = np.where(drain, dem - HAND_BURN_M, dem)
-
-    no_value = -9999.0
-    with tempfile.TemporaryDirectory() as folder:
-        burned_path = Path(folder) / "mdt_rebajado.tif"
-        with rasterio.open(burned_path, "w", driver="GTiff", height=shape[0], width=shape[1], count=1,
-                           dtype="float32", crs=profile["crs"], transform=transform, nodata=no_value) as dst:
-            dst.write(np.where(np.isnan(burned), no_value, burned).astype("float32"), 1)
-        grid = Grid.from_raster(str(burned_path))
-        conditioned = grid.resolve_flats(grid.fill_depressions(grid.fill_pits(grid.read_raster(str(burned_path)))))
-        flowdir = np.asarray(grid.flowdir(conditioned))
-
+    flowdir = flow_direction(burned, transform, profile["crs"])
     hand = hand_from_flowdir(flowdir, dem, drain)
     hand_cm = np.where(np.isnan(hand), nodata, np.round(hand / MDT_SCALE_M))
     profile = profile | {"height": shape[0], "width": shape[1], "transform": transform, "dtype": "int32"}
@@ -335,13 +356,22 @@ def build_snczi() -> None:
 
 
 def main() -> None:
-    """Prepara todas las fuentes, en orden: de data/raw a data/preparados."""
+    """Prepara todas las fuentes, en orden: de data/raw a data/preparados. Al final, las cuencas vertientes (contexto
+    para la aplicación, no variables del modelo)."""
+    from src.pipeline import basins  # basins usa funciones de este módulo
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     for step in (build_mdt, build_imperviousness, build_patricova, build_neighbourhoods, build_flood_events,
                  build_municipalities, build_channels, build_hand, build_field_depths, build_non_urban, build_geology,
                  build_snczi):
         step()
         log.info("%s hecho", step.__name__)
+    if basins.available():
+        basins.build()
+        log.info("cuencas vertientes hechas")
+    else:
+        log.warning("sin data/raw/copernicus_dem_glo30: no se calculan las cuencas vertientes (son opcionales: la "
+                    "ficha no dirá de dónde viene el agua)")
 
 
 if __name__ == "__main__":

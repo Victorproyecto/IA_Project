@@ -24,4 +24,4 @@ jobs:
     needs: tests
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f environment/Dockerfile -t dana-predictor .
+      - run: docker build -f environment/Dockerfile -t inundai .

@@ -37,3 +37,109 @@
   margin: 0 4px 0 0;
   vertical-align: middle;
 }
+
+/* Capas plegables: el título abre y cierra la lista */
+.dana-layers summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style-position: inside;
+}
+
+/* Leyenda flotante y tarjeta de la celda: recuadros blancos con sombra, como los controles de un visor */
+.dana-legend,
+.dana-card {
+  font: 14px/1.4 var(--st-font, "Source Sans Pro", sans-serif);
+  color: #262730;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 6px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+.dana-legend {
+  padding: 8px 12px;
+}
+
+.dana-legend > div + div {
+  margin-top: 8px;
+}
+
+.dana-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.dana-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  border-radius: 3px;
+}
+
+.dana-card {
+  position: relative;
+  width: 290px;
+  padding: 12px 14px;
+  /* Debajo de los botones de zoom */
+  clear: both;
+}
+
+.dana-card-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  border: none;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dana-card-place {
+  font-size: 18px;
+  font-weight: 700;
+  padding-right: 20px;
+}
+
+.dana-card-where {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-bottom: 8px;
+}
+
+.dana-card-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.dana-card p {
+  margin: 8px 0 0;
+}
+
+.dana-card-more {
+  margin-top: 10px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.dana-dark .dana-legend,
+.dana-dark .dana-card {
+  color: #fafafa;
+  background: rgba(38, 39, 48, 0.95);
+}
+
+/* Pista mientras no se ha elegido ninguna zona: una línea, sin tarjeta completa */
+.dana-card.dana-hint {
+  width: auto;
+  max-width: 290px;
+  padding: 8px 12px;
+  font-weight: 600;
+}

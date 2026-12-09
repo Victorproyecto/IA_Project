@@ -1,9 +1,10 @@
-"""Frontend DANA Predictor (Streamlit). Uso: streamlit run src/frontend/app.py
+"""Frontend INUNDAI (Streamlit). Uso: streamlit run src/frontend/app.py
 
 El mapa de celdas, el buscador con sugerencias y el botón de tema son componentes JavaScript propios
 (src/frontend/components).
 """
 
+import html
 import sys
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.config import (  # noqa: E402
-    ALTO_RECALL, CELL_SIZE_M, GEOLOGY_LABELS, RISK_LEVELS, SEARCH_POSTAL_CODES, SNCZI_COLUMN, TARGET_RECALL,
+    ALTO_RECALL, CELL_SIZE_M, GEOLOGY_LABELS, SEARCH_POSTAL_CODES, SNCZI_COLUMN, TARGET_RECALL,
 )
 from src.backend import services  # noqa: E402
 from src.frontend import components  # noqa: E402
@@ -38,9 +39,8 @@ DEFAULT_CENTER, DEFAULT_ZOOM = (39.415, -0.410), 12
 # Zoom al buscar (escala de MapLibre): un municipio, distrito o barrio se ve entero a 14; una dirección, con sus
 # calles, a 15
 PLACE_ZOOM, ADDRESS_ZOOM = 14, 15
-MAP_HEIGHT_PX = 600
-# Mapa a la izquierda y leyenda y ficha de la celda a la derecha (en el móvil, una debajo de otra)
-MAP_COLUMNS = [3, 2]
+# Alto del mapa: el protagonista de la página, como en un visor cartográfico
+MAP_HEIGHT_PX = 680
 M_PER_KM = 1000
 # Nombres para el usuario de las variables y los modelos (pestaña del modelo)
 FEATURE_LABELS = {
@@ -54,7 +54,7 @@ FEATURE_LABELS = {
 MODEL_LABELS = {"logistic_regression": "Regresión logística", "random_forest": "Random Forest"}
 METRIC_LABELS = {"recall": "Recall", "f1": "F1", "precision": "Precisión", "roc_auc": "ROC-AUC", "pr_auc": "PR-AUC"}
 
-st.set_page_config(page_title="DANA Predictor", page_icon="🌧️", layout="wide")
+st.set_page_config(page_title="INUNDAI", page_icon="🌧️", layout="wide")
 
 
 # --- Formato de los números en español (coma decimal y punto de miles) ------------------------------------------
@@ -95,6 +95,12 @@ def area_outline() -> dict:
 
 
 @st.cache_resource
+def basins_geojson() -> dict | None:
+    """Cuencas que drenan al área, para el mapa (None si no se han calculado)."""
+    return services.get_basins_geojson()
+
+
+@st.cache_resource
 def places() -> list[dict]:
     """Municipios, distritos y barrios con su centro, para las sugerencias del buscador."""
     return services.list_places().to_dict("records")
@@ -112,25 +118,32 @@ def observed_colors() -> dict:
 # --- Página -----------------------------------------------------------------------------------------------------
 
 def main() -> None:
-    """Página completa: cabecera con el aviso y las pestañas Mapa, Tabla de zonas y Modelo y datos."""
+    """Página completa: cabecera compacta con el aviso y las pestañas Mapa (un visor: el mapa manda), Tabla de zonas y
+    Modelo y datos."""
     # Menos margen encima del título que el de Streamlit (6 rem), para que el mapa quede a la vista al entrar
-    st.markdown("<style>[data-testid='stMainBlockContainer']{padding-top:2.5rem}</style>", unsafe_allow_html=True)
+    st.markdown("<style>[data-testid='stMainBlockContainer']{padding-top:1.5rem}</style>", unsafe_allow_html=True)
+    card = model_card()
     title_col, theme_col = st.columns([5, 1], vertical_alignment="center")
-    title_col.title("DANA Predictor")
+    title_col.title("INUNDAI")
     with theme_col:
         components.theme_toggle(key="tema")
-    st.caption(
-        "Susceptibilidad a inundación en València, L'Horta Sud y L'Horta Oest, aprendida de la DANA de 2024 · prototipo académico"
+    st.markdown(
+        "**¿Se inundaría tu calle en una DANA como la de 2024?** Mapa del riesgo de inundación calle a calle, "
+        "aprendido de lo que se inundó el 29 de octubre de 2024."
     )
+    st.caption(f"València, L'Horta Sud y L'Horta Oest · prototipo académico · modelo {card['model_version']}")
     st.warning(DISCLAIMER, icon="⚠️")
 
-    card = model_card()
     data = risk_map()
     tab_map, tab_table, tab_model = st.tabs(["Mapa", "Tabla de zonas", "Modelo y datos"])
     with tab_map:
         search_box()
         map_and_detail(data, card)
-        how_to_read()
+        read_col, rain_col = st.columns(2, gap="medium")
+        with read_col:
+            how_to_read()
+        with rain_col:
+            rain_box()
     with tab_table:
         zones_table()
     with tab_model:
@@ -156,7 +169,7 @@ def on_place() -> None:
         center=(place["lat"], place["lon"]), zoom=PLACE_ZOOM if is_own_place else ADDRESS_ZOOM,
         search_label=f"{place['detail']} {place['label']}" if is_own_place else place["label"], zone=zone,
         # El mapa solo se mueve cuando cambia view_id: al buscar, no al pulsar una celda
-        view_id=st.session_state.get("view_id", 0) + 1,
+        view_id=st.session_state.get("view_id", 0) + 1, view_bounds=None,
         # Un municipio o barrio puede tener el centro en un hueco sin celdas (un arrozal): solo se avisa de las direcciones
         search_outside=zone is None and not is_own_place,
     )
@@ -165,14 +178,12 @@ def on_place() -> None:
 def search_box() -> None:
     """Buscador encima del mapa (también visible en el móvil) con sugerencias mientras se escribe: municipios,
     distritos y barrios propios, y calles y direcciones de CartoCiudad. Al elegir una, el mapa se centra en ella."""
-    search_col, _ = st.columns(MAP_COLUMNS)
-    with search_col:
-        components.place_search(
-            places=places(), postal_codes=SEARCH_POSTAL_CODES, label="Buscar dirección, calle, barrio o municipio",
-            placeholder="Ej.: Plaza del Ayuntamiento", key="buscador", on_place=on_place,
-        )
-        if st.session_state.get("search_outside"):
-            st.warning("No se ha encontrado esa ubicación dentro del área piloto.")
+    components.place_search(
+        places=places(), postal_codes=SEARCH_POSTAL_CODES, label="Buscar dirección, calle, barrio o municipio",
+        placeholder="Ej.: Plaza del Ayuntamiento, Paiporta", key="buscador", on_place=on_place,
+    )
+    if st.session_state.get("search_outside"):
+        st.warning("No se ha encontrado esa ubicación dentro del área estudiada.")
 
 
 def on_cell() -> None:
@@ -184,71 +195,94 @@ def on_cell() -> None:
 
 @st.fragment
 def map_and_detail(data, card: dict) -> None:
-    """Mapa a la izquierda; leyenda y ficha de la celda a la derecha, a la vista al pulsar. Es un fragmento: al pulsar
-    una celda solo se vuelve a ejecutar esta parte, no la página entera, y la respuesta es mucho más rápida."""
-    map_col, detail_col = st.columns(MAP_COLUMNS, gap="medium")
-    with map_col:
-        components.cell_map(
-            grid=map_grid(), colors=COLORS, opacity=OPACITY, observed_colors=observed_colors(),
-            observed_opacity=OBSERVED_OPACITY, area=area_outline(),
-            dark=dark_theme(), selected=st.session_state.get("zone"),
-            view={"id": st.session_state.get("view_id", 0),
-                  "center": list(st.session_state.get("center", DEFAULT_CENTER)),
-                  "zoom": st.session_state.get("zoom", DEFAULT_ZOOM)},
-            height=MAP_HEIGHT_PX, key="mapa", on_cell=on_cell,
+    """El mapa a todo el ancho, con la leyenda y la tarjeta de la celda pulsada flotando encima (en lenguaje llano,
+    sin cifras); debajo, plegada, la ficha técnica con los números. Es un fragmento: al pulsar una celda solo se vuelve
+    a ejecutar esta parte, no la página entera, y la respuesta es mucho más rápida."""
+    zone_id = st.session_state.get("zone")
+    selected = data[data["zone_id"] == zone_id]
+    row = selected.iloc[0] if not selected.empty else None
+    selected_basin = None if row is None or pd.isna(row["basin_id"]) else int(row["basin_id"])
+    components.cell_map(
+        grid=map_grid(), colors=COLORS, opacity=OPACITY, observed_colors=observed_colors(),
+        observed_opacity=OBSERVED_OPACITY, area=area_outline(), basins=basins_geojson(),
+        dark=dark_theme(), selected=zone_id, selected_basin=selected_basin,
+        show_basins=st.session_state.get("show_basins", False),
+        card=None if row is None else cell_card(row),
+        view={"id": st.session_state.get("view_id", 0),
+              "center": list(st.session_state.get("center", DEFAULT_CENTER)),
+              "zoom": st.session_state.get("zoom", DEFAULT_ZOOM), "bounds": st.session_state.get("view_bounds")},
+        height=MAP_HEIGHT_PX, key="mapa", on_cell=on_cell,
+    )
+    if row is None:
+        if zone_id:
+            st.info("Esa ubicación está fuera del área estudiada (València, L'Horta Sud y L'Horta Oest).")
+        return
+    with st.expander(f"Ficha técnica de la celda · {row['place']}"):
+        zone_summary(zone_id, row, card)
+        zone_detail(row)
+
+
+# Una frase por nivel para la tarjeta del mapa: qué significa, sin números
+LEVEL_SUMMARY = {
+    "Alto": "Zona con mucha probabilidad de inundarse en un episodio como la DANA de 2024.",
+    "Medio": "Zona con probabilidad moderada de inundarse en un episodio como la DANA de 2024.",
+    "Bajo": "Zona con poca probabilidad de inundarse por desbordamiento. Bajo no significa sin riesgo: el modelo no "
+            "tiene en cuenta la lluvia local ni el alcantarillado.",
+}
+
+
+def cell_card(row: pd.Series) -> dict:
+    """Lo que dice la tarjeta flotante de la celda: lugar, nivel con su color, qué significa, si se inundó en la DANA
+    y de qué cauce le viene el agua."""
+    where = [f"distrito {row['district']}" if pd.notna(row["district"]) else None,
+             row["municipality"] if row["municipality"] != row["place"] else None]
+    if row["observed"] == "No inundada":
+        observed = "En la DANA de 2024 esta zona no se inundó."
+    else:
+        observed = f"En la DANA de 2024 esta zona se inundó (gravedad {row['observed'].lower()})."
+    water = f"Cauce del que le puede llegar el agua: {row['basin_name']}." if pd.notna(row.get("basin_name")) else None
+    return {"place": row["place"], "where": " · ".join(part for part in where if part),
+            "level": str(row["risk_level"]), "color": COLORS[str(row["risk_level"])],
+            "summary": LEVEL_SUMMARY[str(row["risk_level"])], "observed": observed, "water": water}
+
+
+def rain_box() -> None:
+    """Por qué el mapa no usa la lluvia y dónde mirarla: la lluvia que desborda los barrancos cae en su cuenca alta."""
+    with st.expander("¿Y la lluvia?"):
+        st.markdown(
+            "El mapa no usa la lluvia, y es a propósito. En la DANA del 29-10-2024, el agua que inundó L'Horta Sud "
+            "**bajó por los barrancos desde su cuenca alta**: en Turís cayeron 185 mm en una hora y 772 mm en 24 horas, "
+            "récords de la red de AEMET. Si un barranco se desborda depende de la lluvia en su cuenca, a decenas de "
+            "kilómetros; hasta dónde llega el agua depende del terreno, y eso es lo que aprende el modelo. Con un solo "
+            "episodio no se puede aprender cuánta lluvia hace falta para inundar: por eso el mapa no cambia con la "
+            "previsión.\n\n"
+            "En la ficha de cada celda verás **de qué cuenca le viene el agua**. Para saber si hoy hay peligro, "
+            "consulta las fuentes oficiales: [avisos de AEMET](https://www.aemet.es/es/eltiempo/prediccion/avisos), "
+            "[caudales en tiempo real del SAIH del Júcar](https://saih.chj.es) y el "
+            "[112 Comunitat Valenciana](https://www.112cv.gva.es)."
         )
-    with detail_col:
-        legend(data)
-        if st.session_state.get("zone"):
-            zone_detail(st.session_state["zone"], data, card)
-        else:
-            st.info("Pulsa una celda del mapa o busca una dirección para ver su ficha.")
-
-
-def legend(data: pd.DataFrame) -> None:
-    """Leyenda compacta: color y número de celdas de cada nivel y colores de lo inundado en la DANA."""
-    counts = data["risk_level"].value_counts()
-    box = "display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:4px"
-    levels = " ".join(
-        f"<span style='white-space:nowrap;margin-right:10px'><span style='{box};background:{COLORS[level]};"
-        f"border:1px solid #333'></span>{level} ({es(counts.get(level, 0))})</span>"
-        for level in RISK_LEVELS
-    )
-    not_evaluated = (f"<span style='white-space:nowrap'><span style='{box};border:1px dashed currentColor'></span>"
-                     "Sin color: no evaluado</span>")
-    severities = " ".join(
-        f"<span style='white-space:nowrap;margin-right:10px'><span style='{box};background:{color};"
-        f"border:1px solid #333'></span>{severity}</span>"
-        for severity, color in observed_colors().items()
-    )
-    st.markdown(f"**Nivel de riesgo estimado (celdas):** {levels} {not_evaluated}", unsafe_allow_html=True)
-    st.markdown(f"**Inundado en la DANA** (actívalo en el control de capas): {severities}", unsafe_allow_html=True)
-    if "search_label" in st.session_state:
-        st.caption(f"Ubicación buscada: {st.session_state['search_label']}")
 
 
 def how_to_read() -> None:
-    """Explicación del mapa, plegada para que el mapa quede a la vista al entrar."""
+    """Explicación del mapa en cuatro viñetas, plegada para que el mapa quede a la vista al entrar."""
     with st.expander("Cómo leer el mapa"):
+        st.markdown(
+            f"- **Cada cuadrado es una zona de {CELL_SIZE_M} × {CELL_SIZE_M} m**, coloreada según su riesgo de "
+            "inundarse en un episodio como la DANA de 2024: rojo alto, naranja medio, azul bajo.\n"
+            "- **Pulsa en el mapa o busca tu calle** para ver qué significa el riesgo de esa zona, si se inundó en la "
+            "DANA y de qué cauce le puede llegar el agua.\n"
+            "- **Compara con lo que pasó:** activa en *Capas* «Lo que se inundó en la DANA de 2024» (en morado).\n"
+            "- **Sin color:** el mar, los arrozales y el agua permanente (la Albufera, los cauces), que no se evalúan."
+        )
         st.caption(
-            f"Cada color es una celda de {CELL_SIZE_M} m: la susceptibilidad estimada ante un episodio tipo DANA, no una "
-            "predicción del nivel del agua. Pulsa una celda para ver su ficha. Con el control de capas (arriba a la "
-            "derecha) se puede ocultar cada capa o mostrar el límite de València, L'Horta Sud y L'Horta Oest y lo "
-            "inundado en la DANA según Copernicus EMS y la huella de la GVA, en morado (más intenso = más grave; para "
-            "compararlo con la susceptibilidad, alterna las dos capas). Las zonas sin color no se evalúan: el mar, los arrozales y el agua "
-            "permanente (el lago de la Albufera, los cauces de los ríos). El mapa se centra en el suelo urbano y, en los "
-            "arrozales, el satélite no distingue el agua del cultivo de la de la inundación."
+            "Lo inundado viene del satélite (Copernicus EMS) y de la huella oficial de la GVA; cada capa se activa en "
+            "el control de capas, arriba a la derecha del mapa. El riesgo es relativo al área estudiada, no una "
+            "predicción de la altura del agua."
         )
 
 
-def zone_detail(zone_id: int, data, card: dict) -> None:
-    """Ficha de la celda elegida: nivel, posición, terreno, mapas oficiales y lo observado en la DANA."""
-    row = data[data["zone_id"] == zone_id]
-    if row.empty:
-        st.info("La ubicación está fuera del área piloto (València, L'Horta Sud y L'Horta Oest).")
-        return
-    row = row.iloc[0]
-    st.subheader(row["place"], divider="gray")
+def zone_summary(zone_id: int, row: pd.Series, card: dict) -> None:
+    """Cifras de la celda elegida (en la ficha técnica): nivel, posición y lo observado en la DANA."""
     where = [f"distrito {row['district']}" if pd.notna(row["district"]) else None,
              row["municipality"] if row["municipality"] != row["place"] else None, row["name"].lower()]
     st.caption(" · ".join(part for part in where if part))
@@ -271,14 +305,60 @@ def zone_detail(zone_id: int, data, card: dict) -> None:
             f"mayor probabilidad, que concentran la mitad ({pct(ALTO_RECALL)}) de lo inundado. En el área piloto se "
             f"inundó el {pct(card['flooded_cells'] / card['cells'])} de las celdas."
         )
-    terrain_and_official_maps(row)
     observed_in_cell(zone_id)
 
 
-def terrain_and_official_maps(row: pd.Series) -> None:
-    """Variables del terreno de la celda, con sus unidades, y si está dentro de los mapas oficiales."""
-    patricova = f"nivel {row['patricova_level']} (el 1 es el más peligroso de 6)" if row["patricova_level"] else "fuera"
-    terrain = {
+def zone_detail(row: pd.Series) -> None:
+    """Detalle de la celda elegida, debajo del mapa y a todo el ancho: de dónde viene el agua, terreno y mapas
+    oficiales, en tres columnas."""
+    water_col, terrain_col, official_col = st.columns(3, gap="medium")
+    with water_col:
+        water_origin(row)
+    with terrain_col:
+        terrain(row)
+    with official_col:
+        official_maps(row)
+
+
+def show_basin(bbox: list[float]) -> None:
+    """Botón "Ver la cuenca en el mapa": muestra la capa de cuencas y encuadra la de la celda."""
+    st.session_state.update(show_basins=True, view_bounds=bbox, view_id=st.session_state.get("view_id", 0) + 1)
+
+
+def water_origin(row: pd.Series) -> None:
+    """De dónde viene el agua que puede llegar a la celda: el cauce al que va su agua y la cuenca de ese cauce, donde
+    cae la lluvia que lo desborda. Es contexto calculado con el terreno: el modelo no lo usa."""
+    if pd.isna(row.get("basin_id")):
+        return
+    name = row["basin_name"]
+    st.markdown("**¿De dónde viene el agua?**")
+    if row["drain_kind"] == "cauce":
+        text = (f"El agua de esta celda va a parar a **{name}**, que en ese punto recoge la lluvia de "
+                f"**{es(row['drain_area_km2'])} km²**.")
+    else:
+        where = "va directamente al mar" if row["drain_kind"] == "mar" else (
+            "se queda en el llano y va hacia la Albufera o el mar por acequias y alcantarillado")
+        text = (f"El agua que cae en esta celda {where}, sin pasar por un barranco. El cauce principal más cercano es "
+                f"**{name}**, a {es(row['dist_channel_km'] * M_PER_KM)} m: si se desborda, como en la DANA, su agua "
+                "puede llegar hasta aquí.")
+    if row["basin_complete"]:
+        towns = " y ".join(row["basin_towns"].rsplit(", ", 1))
+        text += f" Su cuenca mide **{es(row['basin_area_km2'])} km²** y empieza en {towns}."
+    else:
+        text += " Su cuenca es mayor que todo el terreno estudiado: no se puede medir entera."
+    st.markdown(text + " Lo que desborda un cauce es la lluvia en toda su cuenca, aguas arriba, no solo la que cae "
+                       "aquí.")
+    basin = next((f for f in (basins_geojson() or {}).get("features", []) if f["properties"]["id"] == row["basin_id"]),
+                 None)
+    if basin:
+        st.button("Ver la cuenca en el mapa", key="ver_cuenca", on_click=show_basin, args=(basin["properties"]["bbox"],))
+    st.caption("Calculado con el terreno (MDT05 del IGN y Copernicus DEM) y los cauces del IGN. Es contexto: el "
+               "modelo no lo usa.")
+
+
+def terrain(row: pd.Series) -> None:
+    """Variables del terreno de la celda, con sus unidades."""
+    values = {
         "Altitud media": f"{es(row['altitude_avg'], 1)} m",
         "Altura sobre el cauce al que drena": f"{es(row['height_above_channel_m'], 1)} m",
         "Distancia al cauce principal": f"{es(row['dist_channel_km'] * M_PER_KM)} m ({row['channel_name']})",
@@ -287,17 +367,22 @@ def terrain_and_official_maps(row: pd.Series) -> None:
         "Geología": row["geology"],
     }
     rows = "".join(f"<tr><td style='padding:4px 12px 4px 0'>{name}</td><td style='padding:4px 0'><b>{value}</b></td></tr>"
-                   for name, value in terrain.items())
+                   for name, value in values.items())
     st.markdown("**Terreno de la celda** (lo que usa el modelo)")
     st.markdown(f"<table style='width:100%;border-collapse:collapse'>{rows}</table>", unsafe_allow_html=True)
+    st.caption(
+        "La altura sobre el cauce es la altura de la celda sobre el cauce, el mar o la Albufera al que llega su agua "
+        "siguiendo la pendiente: cuanto más baja, más fácil que el agua desbordada llegue a ella."
+    )
+
+
+def official_maps(row: pd.Series) -> None:
+    """Si la celda está dentro de los mapas oficiales de peligrosidad (solo referencia)."""
+    patricova = f"nivel {row['patricova_level']} (el 1 es el más peligroso de 6)" if row["patricova_level"] else "fuera"
     st.markdown(
         "**Mapas oficiales de peligrosidad** (solo referencia: el modelo no los usa)\n\n"
         f"- PATRICOVA: {patricova}\n"
         f"- SNCZI, zona inundable de 500 años: {'dentro' if row[SNCZI_COLUMN] else 'fuera'}"
-    )
-    st.caption(
-        "La altura sobre el cauce es la altura de la celda sobre el cauce, el mar o la Albufera al que llega su agua "
-        "siguiendo la pendiente: cuanto más baja, más fácil que el agua desbordada llegue a ella."
     )
 
 
@@ -313,20 +398,25 @@ def observed_in_cell(zone_id: int) -> None:
 
 # --- Pestaña Tabla de zonas ------------------------------------------------------------------------------------
 
-# Columnas de la tabla accesible y su nombre para el usuario
+# Columnas de la tabla de zonas y su nombre para el usuario (el CSV añade el código y el percentil de cada celda)
 TABLE_COLUMNS = {
-    "municipality": "Municipio", "place": "Barrio / municipio", "risk_level": "Nivel",
-    "probability_pct": "Probabilidad (%)", "risk_percentile": "Percentil", "observed": "Observado en la DANA",
+    "municipality": "Municipio", "place": "Barrio / municipio", "risk_level": "Riesgo",
+    "probability_pct": "Probabilidad (%)", "observed": "Inundado en la DANA",
     "height_above_channel_m": "Altura sobre el cauce (m)", "dist_channel_m": "Distancia al cauce (m)",
     "altitude_avg": "Altitud (m)", "imperviousness": "Suelo sellado (%)", "geology": "Geología",
-    "patricova_level": "PATRICOVA", "name": "Código de celda",
+    "patricova": "PATRICOVA",
 }
+CSV_COLUMNS = TABLE_COLUMNS | {"risk_percentile": "Percentil", "name": "Código de celda"}
 # Los números se muestran con el formato del navegador (coma decimal en español) y siguen siendo ordenables
 LOCALIZED = st.column_config.NumberColumn(format="localized")
-TABLE_FORMATS = {name: LOCALIZED for name in ("Altura sobre el cauce (m)", "Altitud (m)", "Distancia al cauce (m)")}
-DISTRICT_COLUMNS = {"zona": "Distrito o municipio", "Bajo": "Celdas en Bajo", "Medio": "Celdas en Medio",
-                    "Alto": "Celdas en Alto", "probabilidad_media": "Probabilidad media (%)",
-                    "inundadas_dana": "Inundadas en la DANA"}
+TABLE_FORMATS = {name: LOCALIZED for name in TABLE_COLUMNS.values() if "(" in name}
+
+
+def patricova_text(level: int) -> str:
+    """Nivel de PATRICOVA en palabras: el 1 es el más peligroso y 0 es fuera de sus zonas."""
+    if not level:
+        return "Fuera"
+    return f"Nivel {level}" + (" (el más peligroso)" if level == 1 else " (el menos peligroso)" if level == 6 else "")
 
 
 @st.cache_resource
@@ -336,8 +426,9 @@ def table_and_csv() -> tuple[pd.DataFrame, bytes]:
     Los textos que se repiten (municipio, barrio, nivel, geología...) van como categorías: la tabla que se envía al
     navegador pesa varias veces menos y se ve igual."""
     cells = risk_map().sort_values(["risk_level", "risk_probability"], ascending=False)
+    cells = cells.assign(patricova=cells["patricova_level"].map(patricova_text))
     exact = cells.assign(probability_pct=100 * cells["risk_probability"], dist_channel_m=cells["dist_channel_km"] * M_PER_KM)
-    csv = exact[list(TABLE_COLUMNS)].rename(columns=TABLE_COLUMNS).to_csv(index=False).encode()
+    csv = exact[list(CSV_COLUMNS)].rename(columns=CSV_COLUMNS).to_csv(index=False).encode()
     table = cells.assign(
         probability_pct=(100 * cells["risk_probability"]).round().astype(int),
         dist_channel_m=(cells["dist_channel_km"] * M_PER_KM).round().astype(int),
@@ -349,16 +440,94 @@ def table_and_csv() -> tuple[pd.DataFrame, bytes]:
     return table, csv
 
 
-def zones_table() -> None:
-    """Alternativa accesible al mapa: todas las celdas, ordenables, y el resumen por distrito o municipio."""
-    st.markdown("Alternativa accesible al mapa: todas las celdas, ordenables por cualquier columna.")
-    table, csv = table_and_csv()
-    st.dataframe(table, hide_index=True, width="stretch", column_config=TABLE_FORMATS)
-    st.download_button("Descargar CSV", csv, file_name="susceptibilidad_celdas.csv")
-    st.markdown("**Resumen por distrito** (municipio fuera de València)")
+# Niveles en el orden de la barra del resumen por municipio, con el nombre de su color en el mapa (en masculino, para
+# "en rojo", y en plural femenino, para "zonas rojas")
+BAR_LEVELS = ["Alto", "Medio", "Bajo"]
+LEVEL_COLOR_NAMES = {"Alto": "rojo", "Medio": "naranja", "Bajo": "azul"}
+LEVEL_COLOR_ZONES = {"Alto": "rojas", "Medio": "naranjas", "Bajo": "azules"}
+# Un tramo de la barra muestra su porcentaje dentro si mide al menos esto (en los más estrechos no cabe: sale al pasar
+# el ratón)
+BAR_LABEL_MIN_PCT = 8
+# Formas de ordenar el resumen por municipio: columnas y sentido
+AREA_ORDER = {
+    "Más riesgo alto": (["pct_Alto", "pct_Medio"], False),
+    "Más inundado en la DANA": (["inundado", "pct_Alto"], False),
+    "Nombre": (["zona"], True),
+}
+AREA_TABLE_CSS = """
+<style>
+.inundai-areas { width: 100%; border-collapse: collapse; font-size: 14px; }
+.inundai-areas th { text-align: left; font-weight: 600; opacity: 0.7; padding: 6px 10px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
+.inundai-areas td { padding: 5px 10px; border-bottom: 1px solid rgba(128, 128, 128, 0.15); white-space: nowrap; }
+.inundai-areas td.num, .inundai-areas th.num { text-align: right; }
+.inundai-areas td.bar-cell { width: 55%; }
+.inundai-bar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; }
+.inundai-bar div { color: #ffffff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center;
+  overflow: hidden; cursor: default; }
+.inundai-bar div:hover { filter: brightness(1.15); }
+</style>
+"""
+
+
+@st.cache_data
+def area_table() -> pd.DataFrame:
+    """Por distrito de València o municipio: zonas de 100 m en cada nivel y en total, y % de sus zonas en cada nivel
+    (suman 100, comparables entre lugares de distinto tamaño) y % que se inundó en la DANA."""
     summary = services.get_district_summary()
-    summary = summary.assign(probabilidad_media=(100 * summary["probabilidad_media"]).round().astype(int))
-    st.dataframe(summary.rename(columns=DISTRICT_COLUMNS), hide_index=True, width="stretch")
+    table = summary[["zona", *BAR_LEVELS]].copy()
+    table["zonas"] = table[BAR_LEVELS].sum(axis=1)
+    alto = (100 * table["Alto"] / table["zonas"]).round().astype(int)
+    medio = (100 * table["Medio"] / table["zonas"]).round().astype(int)
+    # Bajo es lo que falta hasta 100: así los tres suman siempre 100, también tras redondear
+    table = table.assign(pct_Alto=alto, pct_Medio=medio, pct_Bajo=100 - alto - medio,
+                         inundado=(100 * summary["inundadas_dana"] / table["zonas"]).round().astype(int))
+    return table.reset_index(drop=True)
+
+
+def split_bar(row: pd.Series) -> str:
+    """Barra del reparto de las zonas de un municipio: un tramo por nivel con su color del mapa, su porcentaje dentro
+    si cabe y, al pasar el ratón, el detalle (zonas de ese nivel sobre el total)."""
+    parts = []
+    for level in BAR_LEVELS:
+        share = row[f"pct_{level}"]
+        if not row[level]:
+            continue
+        detail = (f"Riesgo {level.lower()} ({LEVEL_COLOR_NAMES[level]}): {es(row[level])} de {es(row['zonas'])} zonas "
+                  f"· {share} %")
+        label = f"{share} %" if share >= BAR_LABEL_MIN_PCT else ""
+        parts.append(f"<div style='width:{max(share, 1)}%;background:{COLORS[level]}' title='{html.escape(detail)}'>"
+                     f"{label}</div>")
+    return f"<div class='inundai-bar'>{''.join(parts)}</div>"
+
+
+def zones_table() -> None:
+    """Alternativa accesible al mapa: el reparto de las zonas de cada distrito o municipio entre los tres niveles, en
+    una barra con los colores del mapa, y, plegadas, todas las celdas."""
+    table = area_table()
+    first = table.sort_values(["pct_Alto", "pct_Medio"], ascending=False).iloc[0]
+    example = ", ".join(f"{first[f'pct_{level}']} % {LEVEL_COLOR_ZONES[level]}" for level in BAR_LEVELS)
+    st.markdown(
+        "**Riesgo por municipio** (y por distrito dentro de València). Cada zona de 100 m del mapa tiene un color: "
+        "la barra muestra qué parte de las zonas de cada municipio es **roja** (riesgo alto), **naranja** (medio) o "
+        f"**azul** (bajo), y entre las tres suman el 100 %. Por ejemplo, {first['zona']} tiene {es(first['zonas'])} "
+        f"zonas: {example}. Pasa el ratón por la barra para ver el detalle."
+    )
+    order = st.segmented_control("Ordenar por", list(AREA_ORDER), default=list(AREA_ORDER)[0], key="orden_zonas")
+    columns, ascending = AREA_ORDER[order or list(AREA_ORDER)[0]]
+    rows = "".join(
+        f"<tr><td>{html.escape(row['zona'])}</td><td class='num'>{es(row['zonas'])}</td>"
+        f"<td class='bar-cell'>{split_bar(row)}</td><td class='num'>{row['inundado']} %</td></tr>"
+        for _, row in table.sort_values(columns, ascending=ascending).iterrows()
+    )
+    header = ("<tr><th>Distrito o municipio</th><th class='num'>Zonas de 100 m</th>"
+              "<th>Reparto de sus zonas: alto · medio · bajo</th><th class='num'>Inundado en la DANA</th></tr>")
+    with st.container(height=520, border=False):
+        st.html(f"{AREA_TABLE_CSS}<table class='inundai-areas'><thead>{header}</thead><tbody>{rows}</tbody></table>")
+    cells, csv = table_and_csv()
+    with st.expander(f"Todas las zonas de 100 m ({es(len(cells))}), con sus datos del terreno"):
+        st.dataframe(cells, hide_index=True, width="stretch", column_config=TABLE_FORMATS)
+        st.download_button("Descargar CSV", csv, file_name="susceptibilidad_celdas.csv")
 
 
 # --- Pestaña Modelo y datos ------------------------------------------------------------------------------------
@@ -375,7 +544,8 @@ def model_tab(card: dict) -> None:
 def model_metrics(card: dict) -> None:
     """Versión, qué predice, cómo se valida y métricas del modelo elegido frente a los objetivos."""
     chosen = MODEL_LABELS.get(card["chosen_model"], card["chosen_model"])
-    st.markdown(f"**Versión:** {card['model_version']} · **modelo:** {chosen} · entrenado {card['trained_at']}")
+    trained = pd.Timestamp(card["trained_at"])
+    st.markdown(f"**Versión:** {card['model_version']} · **modelo:** {chosen} · entrenado el {trained:%d/%m/%Y a las %H:%M}")
     st.markdown(f"**Qué predice:** {card['target']}. **Validación:** {card['validation_method']}.")
     st.markdown(f"**Selección:** {card['selection_rule']}.")
     criteria = card["success_criteria"]
