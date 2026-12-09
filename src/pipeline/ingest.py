@@ -363,9 +363,15 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     for step in (build_mdt, build_imperviousness, build_patricova, build_neighbourhoods, build_flood_events,
                  build_municipalities, build_channels, build_hand, build_field_depths, build_non_urban, build_geology,
-                 build_snczi, basins.build):
+                 build_snczi):
         step()
         log.info("%s hecho", step.__name__)
+    if basins.available():
+        basins.build()
+        log.info("cuencas vertientes hechas")
+    else:
+        log.warning("sin data/raw/copernicus_dem_glo30: no se calculan las cuencas vertientes (son opcionales: la "
+                    "ficha no dirá de dónde viene el agua)")
 
 
 if __name__ == "__main__":

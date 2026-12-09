@@ -38,7 +38,7 @@ from shapely.ops import unary_union
 
 from src.config import (
     BASIN_RES_M, BASINS_EXTENT, BASINS_FILE, CHANNEL_GROUPS, CRS, DRAINAGE_FILE, PILOT_EXTENT, SEA_ALTITUDE_M,
-    ZONE_BASINS_FILE, ZONES_FILE,
+    RAW_DIR, ZONE_BASINS_FILE, ZONES_FILE,
 )
 from src.pipeline.ingest import HAND_BURN_M, _files, flow_direction, flow_targets, main_channels, path_ends
 
@@ -109,6 +109,11 @@ def _headwater_towns(cells: np.ndarray, municipality: np.ndarray, names: list[st
         np.bincount(ids, minlength=len(names) + 1), 1)
     keep = [i for i in np.argsort(-height) if i > 0 and share[i] >= HEADWATER_MIN_SHARE]
     return ", ".join(names[i - 1] for i in keep[:HEADWATER_TOWNS])
+
+
+def available() -> bool:
+    """Si está el terreno que necesitan las cuencas: el Copernicus DEM GLO-30 (el MDT05 lo necesita ya la ingesta)."""
+    return any((RAW_DIR / "copernicus_dem_glo30").glob("Copernicus_DSM_*.tif"))
 
 
 def build() -> None:

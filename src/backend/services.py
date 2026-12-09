@@ -32,10 +32,31 @@ BASIN_MAP_MIN_KM2 = 20
 DRAIN_KINDS = {-1: "mar", 0: "llano"}
 
 
+# Partículas que van en minúscula dentro de un nombre propio (castellano y valenciano)
+NAME_PARTICLES = {"de", "del", "la", "las", "los", "el", "les", "els", "al", "i", "y", "d", "l"}
+
+
+def display_name(name):
+    """Nombre en mayúsculas del Ayuntamiento como se escribe: "POBLATS DE L'OEST" -> "Poblats de l'Oest"."""
+    if not isinstance(name, str) or not name.isupper():
+        return name
+    words = []
+    for i, word in enumerate(name.lower().replace("-", " - ").split()):
+        if "'" in word:
+            particle, rest = word.split("'", 1)
+            words.append(f"{particle.capitalize() if i == 0 else particle}'{rest.capitalize()}")
+        else:
+            words.append(word if i > 0 and word in NAME_PARTICLES else word.capitalize())
+    return " ".join(words).replace(" - ", "-")
+
+
 @lru_cache
 def get_zones() -> gpd.GeoDataFrame:
-    """Zonas en EPSG:25830 con sus atributos físicos, distrito y barrio."""
-    return gpd.read_parquet(ZONES_FILE)
+    """Zonas en EPSG:25830 con sus atributos físicos, distrito y barrio (con los nombres como se escriben)."""
+    zones = gpd.read_parquet(ZONES_FILE)
+    for column in ("district", "neighbourhood"):
+        zones[column] = zones[column].map(display_name)
+    return zones
 
 
 def get_zones_web() -> gpd.GeoDataFrame:

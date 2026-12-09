@@ -15,6 +15,8 @@
 //   show_basins: muestra la capa de cuencas (al pedir "ver la cuenca" desde la ficha)
 //   view: {id, center: [lat, lon], zoom, bounds}: el mapa solo se mueve cuando cambia view.id (búsqueda o "ver la
 //         cuenca"), no al pulsar; con bounds ([oeste, sur, este, norte]) encuadra ese recuadro
+//   card: lo que dice la tarjeta flotante de la celda seleccionada (o null): {place, where, level, color, summary,
+//         observed, water}, en lenguaje llano
 //   height: alto del mapa en píxeles
 // Devuelve a Python el evento "cell" con el zone_id pulsado (0 si se pulsa fuera de las celdas).
 
@@ -43,11 +45,10 @@ function baseStyle(dark) {
 }
 // Cada casilla del control de capas muestra u oculta una o varias capas del mapa
 const LAYERS = [
-  { ids: ["cells"], label: "Susceptibilidad (celdas)", visible: true },
-  { ids: ["area"], label: "Límite de València, L'Horta Sud y L'Horta Oest", visible: false },
-  { ids: ["observed"], label: "Inundado en la DANA (observado)", visible: false },
-  { ids: ["basins", "basin-selected"], label: "Cuencas que drenan al área (contexto)", visible: false },
-  { ids: ["selected"], label: "Celda seleccionada", visible: true },
+  { ids: ["cells"], label: "Riesgo de inundación estimado", visible: true },
+  { ids: ["observed"], label: "Lo que se inundó en la DANA de 2024", visible: false },
+  { ids: ["basins", "basin-selected"], label: "Cuencas: de dónde viene el agua", visible: false },
+  { ids: ["area"], label: "Límite del área estudiada", visible: false },
 ];
 
 // --- Carga de MapLibre (una sola vez por página) ---------------------------------------------------------------
@@ -255,11 +256,19 @@ function addLayers(map, g, data) {
 
 function setLayerVisible(map, layer, visible) {
   for (const id of layer.ids) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+  // La leyenda solo explica lo que se ve
+  const legendPart = map.getContainer().querySelector(`[data-legend="${layer.ids[0]}"]`);
+  if (legendPart) legendPart.hidden = !visible;
 }
 
 function layerControl(map, inputs) {
-  const box = document.createElement("div");
+  // Plegable, como en un visor cartográfico: abierto al entrar, se cierra pulsando el título
+  const box = document.createElement("details");
   box.className = "maplibregl-ctrl maplibregl-ctrl-group dana-layers";
+  box.open = true;
+  const title = document.createElement("summary");
+  title.textContent = "Capas";
+  box.appendChild(title);
   for (const layer of LAYERS) {
     const label = document.createElement("label");
     const input = document.createElement("input");
@@ -271,6 +280,88 @@ function layerControl(map, inputs) {
     box.appendChild(label);
   }
   return { onAdd: () => box, onRemove: () => box.remove() };
+}
+
+function swatch(color, label, opacity = 1) {
+  const row = document.createElement("div");
+  row.className = "dana-legend-row";
+  const box = document.createElement("span");
+  box.className = "dana-swatch";
+  box.style.background = color;
+  box.style.opacity = opacity;
+  row.append(box, label);
+  return row;
+}
+
+function legendControl(data) {
+  // Leyenda flotante, sin cifras: qué significa cada color de las capas que se ven
+  const box = document.createElement("div");
+  box.className = "maplibregl-ctrl dana-legend";
+  const risk = document.createElement("div");
+  risk.dataset.legend = "cells";
+  const riskTitle = document.createElement("strong");
+  riskTitle.textContent = "Riesgo estimado";
+  risk.appendChild(riskTitle);
+  for (const level of [...LEVELS].reverse()) risk.appendChild(swatch(data.colors[level], level));
+  const observed = document.createElement("div");
+  observed.dataset.legend = "observed";
+  observed.hidden = true;
+  const observedTitle = document.createElement("strong");
+  observedTitle.textContent = "Inundado en la DANA";
+  observed.appendChild(observedTitle);
+  for (const severity of [...SEVERITIES].reverse()) observed.appendChild(swatch(data.observed_colors[severity], severity));
+  box.append(risk, observed);
+  return { onAdd: () => box, onRemove: () => box.remove() };
+}
+
+function infoCard(state) {
+  // Tarjeta flotante de la celda pulsada: lo esencial en lenguaje llano (los números, en la ficha técnica)
+  const box = document.createElement("div");
+  box.className = "maplibregl-ctrl dana-card";
+  box.hidden = true;
+  state.cardEl = box;
+  return { onAdd: () => box, onRemove: () => box.remove() };
+}
+
+function renderCard(state, card) {
+  const box = state.cardEl;
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = false;
+  box.classList.toggle("dana-hint", !card);
+  // Sin celda elegida, la tarjeta solo dice qué hacer
+  if (!card) {
+    box.textContent = "Pulsa en el mapa o busca tu calle para ver el riesgo de esa zona";
+    return;
+  }
+  const close = document.createElement("button");
+  close.className = "dana-card-close";
+  close.type = "button";
+  close.title = "Cerrar";
+  close.textContent = "×";
+  close.onclick = () => { box.hidden = true; };
+  const place = document.createElement("div");
+  place.className = "dana-card-place";
+  place.textContent = card.place;
+  const where = document.createElement("div");
+  where.className = "dana-card-where";
+  where.textContent = card.where;
+  where.hidden = !card.where;
+  const badge = document.createElement("div");
+  badge.className = "dana-card-badge";
+  badge.style.background = card.color;
+  badge.textContent = `Riesgo ${card.level.toUpperCase()}`;
+  box.append(close, place, where, badge);
+  for (const text of [card.summary, card.observed, card.water]) {
+    if (!text) continue;
+    const line = document.createElement("p");
+    line.textContent = text;
+    box.appendChild(line);
+  }
+  const more = document.createElement("div");
+  more.className = "dana-card-more";
+  more.textContent = "Más datos en la ficha técnica, debajo del mapa";
+  box.appendChild(more);
 }
 
 function moveTo(map, view) {
@@ -312,6 +403,7 @@ export default async function ({ data, parentElement, setTriggerValue }) {
   if (state.map && state.gridCodes === data.grid.codes && state.dark === data.dark) {
     state.data = data;
     state.map.getSource("selected")?.setData(selectedFeature(state.grid, data.selected));
+    renderCard(state, data.card);
     if (state.map.getLayer("basin-selected")) state.map.setFilter("basin-selected", basinFilter(data.selected_basin));
     if (data.view.id !== state.viewId) {
       state.viewId = data.view.id;
@@ -341,6 +433,9 @@ export default async function ({ data, parentElement, setTriggerValue }) {
   map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
   state.inputs = {};
   map.addControl(layerControl(map, state.inputs), "top-right");
+  map.addControl(legendControl(data), "bottom-right");
+  map.addControl(infoCard(state), "top-left");
+  renderCard(state, data.card);
   // Las celdas se añaden en cuanto está el estilo, sin esperar a las teselas del mapa de fondo (vienen de
   // OpenStreetMap). data-map-ready marca que ya se ven las celdas
   map.once("style.load", () => {

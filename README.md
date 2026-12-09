@@ -1,7 +1,7 @@
-# DANA Predictor
+# INUNDAI
 
-Mapa de susceptibilidad a inundación en València, L'Horta Sud y L'Horta Oest, aprendido de la DANA de 2024, con datos
-reales de fuentes oficiales.
+**INUNDAI** (inundación + IA; en las entregas de las fases 0 a 2, «DANA Predictor»). Mapa de susceptibilidad a
+inundación en València, L'Horta Sud y L'Horta Oest, aprendido de la DANA de 2024, con datos reales de fuentes oficiales.
 
 > Prototipo académico informativo. No sustituye los avisos de las autoridades.
 
@@ -23,39 +23,48 @@ no generaliza a otra cuenca (ver [Modelo](#modelo)).
 - Unos 3 GB libres (los datos originales ocupan 1,7 GB)
 - Conexión a internet en el navegador, porque el mapa de fondo (OpenStreetMap), la librería del mapa (MapLibre) y
   las sugerencias de direcciones (CartoCiudad) se cargan desde la red
-- Los datos originales, que no van en git. Se descarga el zip de
-  [Google Drive](https://drive.google.com/file/d/176-uFyjY6HrutmeO81buOrQoFvy12swU/view) y se descomprime dentro de
-  `data/`, de modo que quede `data/raw/` (detalle en [docs/DATOS.md](docs/DATOS.md))
+- Los datos originales, que no van en git: un zip en
+  [Google Drive](https://drive.google.com/file/d/176-uFyjY6HrutmeO81buOrQoFvy12swU/view) que el arranque descarga y
+  descomprime solo en `data/raw/` (detalle en [docs/DATOS.md](docs/DATOS.md))
 
 No hace falta ninguna variable de entorno. `.env.example` solo documenta `DATA_DIR`, opcional.
 
-## Ejecución local
+## Arranque con un solo comando
 
 ```bash
 git clone https://github.com/Victorproyecto/IA_Project.git
 cd IA_Project
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r environment/requirements.txt
-
-# antes: descomprimir el zip de Google Drive dentro de data/ (queda data/raw/)
-python -m src.pipeline.ingest     # 1. data/raw → data/preparados: recorta y unifica las 11 fuentes y calcula la altura sobre el cauce, ~3 min
-python -m src.pipeline.run        # 2. data/preparados → data/procesados (celdas, variables, etiquetas), ~20 min
-python -m src.pipeline.train      # 3. entrena, valida y predice → data/modelos y data/procesados, ~1 min
-streamlit run src/frontend/app.py # 4. aplicación en http://localhost:8501
-
-python -m pytest                  # tests (~35 s, sobre un recorte pequeño del área)
+docker compose up                 # http://localhost:8501
 ```
 
-### Con Docker
+La primera vez hace todo lo que falta y luego abre la aplicación: descarga el zip de los datos de Google Drive
+(1,7 GB) en `data/raw.zip` y lo descomprime, prepara los datos (`ingest`, ~3 min), construye las celdas (`run`,
+~15 min) y entrena (`train`, ~2 min). Las siguientes veces se salta lo que ya está y arranca directamente la
+aplicación. Para repetir un paso, se borra su carpeta de salida (por ejemplo, `data/procesados`).
+
+Si la descarga de Google Drive falla (Drive limita las descargas grandes), se descarga el zip a mano desde el enlace de
+arriba, se deja en `data/raw.zip` y se vuelve a lanzar.
+
+Sin Docker, el mismo arranque con Python:
 
 ```bash
-# con data/raw ya descomprimido, como arriba
-docker compose -f environment/docker-compose.yml build pipeline
-docker compose -f environment/docker-compose.yml run --rm ingest
-docker compose -f environment/docker-compose.yml run --rm pipeline
-docker compose -f environment/docker-compose.yml run --rm train
-docker compose -f environment/docker-compose.yml up app          # http://localhost:8501
+python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r environment/requirements.txt
+python -m src.launch              # http://localhost:8501
 ```
+
+### Paso a paso
+
+```bash
+python -m src.pipeline.ingest     # 1. data/raw → data/preparados: recorta y unifica las fuentes, altura sobre el cauce y cuencas
+python -m src.pipeline.run        # 2. data/preparados → data/procesados (celdas, variables, etiquetas)
+python -m src.pipeline.train      # 3. entrena, valida y predice → data/modelos y data/procesados
+streamlit run src/frontend/app.py # 4. aplicación en http://localhost:8501
+
+python -m pytest                  # tests (~1 min, sobre un recorte pequeño del área)
+```
+
+Con Docker, los mismos pasos sueltos: `docker compose run --rm ingest` (también `pipeline`, `train` y `test`).
 
 ## Arquitectura
 
@@ -75,6 +84,7 @@ data/raw ─ingest─► data/preparados ─run─► data/procesados ─train�
 ```
 src/
 ├── config.py              # rutas, ficheros, áreas (en metros), parámetros del pipeline y criterios de éxito
+├── launch.py              # arranque con un solo comando: lo que falte del pipeline y la aplicación
 ├── pipeline/
 │   ├── ingest.py          # data/raw → data/preparados: recorta y unifica las 11 fuentes; altura sobre el cauce
 │   ├── grid.py            # cuadrícula de celdas de 100 m y pendiente
@@ -85,14 +95,16 @@ src/
 │   ├── run.py             # orquesta la preparación: zonas, etiquetas, tabla de entrenamiento y prueba externa
 │   ├── evaluation.py      # métricas, umbrales Bajo/Medio/Alto y comprobación con calados de campo
 │   ├── train.py           # validación por bloques, selección, referencias oficiales, prueba externa y ficha
-│   └── predict.py         # predicción por celda
+│   ├── predict.py         # predicción por celda
+│   └── basins.py          # cuencas vertientes: de dónde viene el agua de cada celda (contexto, no variable)
 ├── backend/
 │   └── services.py        # lectura de resultados para el frontend (también la cuadrícula del mapa)
 └── frontend/
     ├── app.py             # aplicación Streamlit
     └── components/        # componentes JavaScript: mapa de celdas, buscador con sugerencias y botón de tema
 tests/                     # pytest: unitarios, datos, modelo, backend y frontend
-environment/               # requirements.txt, Dockerfile, docker-compose.yml, entrypoint.sh
+environment/               # requirements.txt, Dockerfile, entrypoint.sh
+compose.yaml               # docker compose up: arranque con un solo comando
 docs/
 ├── DATOS.md               # estructura de data/, fuentes, licencias y qué hace la ingesta
 ├── ENTREGA_NF3.md         # documento de la entrega NF3

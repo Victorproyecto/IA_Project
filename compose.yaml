@@ -1,0 +1,35 @@
+# Arranque con un solo comando: docker compose up  →  http://localhost:8501
+# El servicio app hace lo que falte (descarga de los datos de Google Drive, ingest, pipeline, train) y abre la
+# aplicación; la segunda vez arranca directamente. Los pasos sueltos siguen disponibles, por ejemplo:
+#   docker compose run --rm ingest
+services:
+  app:
+    build: { context: ., dockerfile: environment/Dockerfile }
+    image: inundai
+    command: all
+    ports: ["8501:8501"]
+    volumes: ["./data:/app/data"]
+
+  ingest:
+    image: inundai
+    command: ingest
+    volumes: ["./data:/app/data"]
+    profiles: ["jobs"]
+
+  pipeline:
+    image: inundai
+    command: pipeline
+    volumes: ["./data:/app/data"]
+    profiles: ["jobs"]
+
+  train:
+    image: inundai
+    command: train
+    volumes: ["./data:/app/data"]
+    profiles: ["jobs"]
+
+  test:
+    image: inundai
+    command: test
+    volumes: ["./data:/app/data"]
+    profiles: ["jobs"]
