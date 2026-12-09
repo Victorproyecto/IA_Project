@@ -5,6 +5,7 @@ El mapa de celdas, el buscador con sugerencias y el botón de tema son component
 """
 
 import html
+import os
 import sys
 from pathlib import Path
 
@@ -12,7 +13,12 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+# Sin data/ generado (p. ej. en Streamlit Community Cloud, donde no se ejecuta el pipeline) se lee la copia ligera de
+# app_data/, con solo lo que la app necesita para mostrarse
+if "DATA_DIR" not in os.environ and not (ROOT / "data" / "procesados").exists():
+    os.environ["DATA_DIR"] = str(ROOT / "app_data")
 
 from src.config import (  # noqa: E402
     ALTO_RECALL, CELL_SIZE_M, GEOLOGY_LABELS, SEARCH_POSTAL_CODES, SNCZI_COLUMN, TARGET_RECALL,
