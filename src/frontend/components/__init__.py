@@ -31,13 +31,15 @@ def theme_toggle(*, key: str):
 
 
 def cell_map(*, grid: dict, colors: dict, opacity: dict, observed_colors: dict, observed_opacity: dict, area: dict,
-             dark: bool, selected: int | None, view: dict, height: int, key: str, on_cell: Callable[[], None]):
-    """Mapa de celdas. `area` es el límite del área piloto (GeoJSON); con `dark`, el mapa de fondo se oscurece.
-    `on_cell` se ejecuta al pulsar el mapa, antes de volver a ejecutar la página; el zone_id pulsado está en
+             basins: dict | None, dark: bool, selected: int | None, selected_basin: int | None, show_basins: bool,
+             view: dict, height: int, key: str, on_cell: Callable[[], None]):
+    """Mapa de celdas. `area` es el límite del área piloto y `basins`, las cuencas que drenan a él (GeoJSON, o None);
+    se resalta `selected_basin` y, con `show_basins`, se muestra la capa de cuencas. Con `dark`, el mapa de fondo se
+    oscurece. `on_cell` se ejecuta al pulsar el mapa, antes de volver a ejecutar la página; el zone_id pulsado está en
     st.session_state[key]["cell"] (0 si se pulsa fuera de las celdas)."""
     data = {"grid": grid, "colors": colors, "opacity": opacity, "observed_colors": observed_colors,
-            "observed_opacity": observed_opacity, "area": area, "dark": dark, "selected": selected, "view": view,
-            "height": height}
+            "observed_opacity": observed_opacity, "area": area, "basins": basins, "dark": dark, "selected": selected,
+            "selected_basin": selected_basin, "show_basins": show_basins, "view": view, "height": height}
     return _cell_map(data=data, key=key, height=height, on_cell_change=on_cell)
 
 

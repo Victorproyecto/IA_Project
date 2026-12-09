@@ -43,6 +43,13 @@ DATA_SOURCES_FILE = PROCESSED_DIR / "data_sources.csv"
 MODEL_CARD_FILE = MODELS_DIR / "model_card.json"
 EXPERIMENTS_FILE = MODELS_DIR / "experiments.jsonl"
 
+# Cuencas vertientes: de dónde viene el agua que llega a cada celda (src/pipeline/basins.py). Son contexto para la
+# ficha y el mapa, no variables del modelo, y son opcionales: sin estos ficheros, el pipeline y la aplicación funcionan
+# igual, sin esa información
+BASINS_FILE = PREPARED_DIR / "cuencas_vertientes.gpkg"
+DRAINAGE_FILE = PREPARED_DIR / "desague_cuencas.tif"
+ZONE_BASINS_FILE = PROCESSED_DIR / "zone_basins.parquet"
+
 # Todo el trabajo espacial se hace en ETRS89 / UTM 30N; el mapa usa WGS84
 CRS = "EPSG:25830"
 CRS_WEB = "EPSG:4326"
@@ -107,6 +114,25 @@ SEARCH_POSTAL_CODES = [
 # lleva agua (el río se desvió tras la riada de 1957).
 MAIN_CHANNEL_NAMES = ["Canal del Riu Túria"]
 EXCLUDED_CHANNEL_NAMES = ["Antiguo Cauce del Rio Túria"]
+
+# Cuencas vertientes. La lluvia que desborda los barrancos del área piloto cae en su cuenca alta, fuera del área: en la
+# DANA de 2024, en Chiva, Cheste o Turís (772 mm en 24 h en Turís, AEMET). Rectángulo en ETRS89 / UTM 30N que contiene
+# esas cuencas enteras (~1,0 a 0,18° O, 39,17 a 39,67° N); terreno a BASIN_RES_M, de sobra para cuencas de cientos de
+# km². El MDT05 descargado llega hasta ~0,86° O; al oeste se completa con Copernicus DEM GLO-30
+BASINS_EXTENT = (672500, 4337500, 743000, 4394500)
+BASIN_RES_M = 25
+# El IGN da varios nombres a un mismo río según el tramo: se agrupan bajo un nombre para el usuario (cauce -> río). La
+# rambla del Poyo son tres tramos seguidos: "Barranco de Chiva o Rambla de Pollo" hasta Riba-roja, "Barranc dels Cavalls"
+# hasta la confluencia con la Horteta y "Barranc de Torrent" por Paiporta y Catarroja hasta la Albufera. El nuevo cauce
+# del Turia es el "Canal del Riu Túria"
+CHANNEL_GROUPS = {
+    "Barranco de Chiva o Rambla de Pollo": "rambla del Poyo",
+    "Barranc dels Cavalls": "rambla del Poyo",
+    "Barranc de Torrent": "rambla del Poyo",
+    "Río Turia": "río Turia",
+    "Riu Túria": "río Turia",
+    "Canal del Riu Túria": "río Turia",
+}
 
 RISK_LEVELS = ["Bajo", "Medio", "Alto"]
 # Nivel Alto: las celdas de mayor probabilidad que concentran esta fracción de lo inundado (Medio + Alto concentran

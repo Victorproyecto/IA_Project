@@ -16,8 +16,8 @@ from pyproj import CRS as ProjCRS
 from shapely.geometry import Point
 
 from src.config import (
-    CELL_SIZE_M, CRS, CRS_WEB, DATA_SOURCES_FILE, EPISODE_NAME, FLOOD_EVENTS_FILE, MODEL_CARD_FILE, PILOT_COMARCAS,
-    PILOT_EXTENT, PREDICTIONS_DIR, PREPARED_DIR, PREPARED_FILES, RISK_LEVELS, SEVERITY_ORDER, SNCZI_COLUMN, ZONES_FILE,
+    BASINS_FILE, CELL_SIZE_M, CRS, CRS_WEB, DATA_SOURCES_FILE, EPISODE_NAME, FLOOD_EVENTS_FILE, MODEL_CARD_FILE, PILOT_COMARCAS,
+    PILOT_EXTENT, PREDICTIONS_DIR, PREPARED_DIR, PREPARED_FILES, RISK_LEVELS, SEVERITY_ORDER, SNCZI_COLUMN, ZONE_BASINS_FILE, ZONES_FILE,
 )
 from src.pipeline.features import area_unit
 
@@ -26,6 +26,10 @@ from src.pipeline.features import area_unit
 SEVERITY_SHIFT = 2
 # El límite del área se simplifica a esta tolerancia: de sobra para verlo sobre celdas de 100 m, y pesa ~40 KB
 OUTLINE_SIMPLIFY_M = 20
+# En el mapa solo se dibujan las cuencas de al menos esta superficie (las pequeñas, en la ficha de su celda)
+BASIN_MAP_MIN_KM2 = 20
+# Cómo llega el agua de la celda a un cauce (zone_basins.basin_id <= 0, ver src/pipeline/basins.py)
+DRAIN_KINDS = {-1: "mar", 0: "llano"}
 
 
 @lru_cache
@@ -65,9 +69,54 @@ def get_risk_map() -> gpd.GeoDataFrame:
     data = get_zones_web()[columns].merge(get_predictions(), on="zone_id").merge(events, on="zone_id", how="left")
     data["observed"] = data["severity"].fillna("No inundada")
     data["place"] = area_unit(data, "barrio")
+    data = data.merge(get_zone_basins(data), on="zone_id", how="left")
     # Posición relativa: % de celdas del piloto con menor susceptibilidad que esta
     data["risk_percentile"] = (100 * data["risk_probability"].rank(pct=True)).round().astype(int)
     return data
+
+
+@lru_cache
+def get_basins() -> gpd.GeoDataFrame | None:
+    """Cuencas vertientes de los cauces a los que va el agua del área piloto (EPSG:25830), o None si no se han
+    calculado: son contexto opcional, no variables del modelo (src/pipeline/basins.py)."""
+    return gpd.read_file(BASINS_FILE) if BASINS_FILE.exists() else None
+
+
+def get_basins_geojson() -> dict | None:
+    """Cuencas para el mapa (GeoJSON en WGS84): id, cauce, superficie, si caben enteras en el terreno, si se dibujan
+    (principal: al menos BASIN_MAP_MIN_KM2) y su recuadro [oeste, sur, este, norte] para encuadrarlas."""
+    basins = get_basins()
+    if basins is None:
+        return None
+    web = basins.to_crs(CRS_WEB)
+    web["principal"] = web["area_km2"] >= BASIN_MAP_MIN_KM2
+    web["bbox"] = [[round(v, 5) for v in geom.bounds] for geom in web.geometry]
+    return json.loads(web[["id", "cauce", "area_km2", "completa", "principal", "bbox", "geometry"]].to_json())
+
+
+def get_zone_basins(zones: pd.DataFrame) -> pd.DataFrame:
+    """De dónde viene el agua que puede llegar a cada celda: zone_id, drain_kind ("cauce", "mar" o "llano"),
+    drain_area_km2 (superficie que drena al cauce en el punto al que va el agua de la celda) y la cuenca: basin_id,
+    basin_name, basin_area_km2, basin_complete, basin_towns.
+
+    Si el agua de la celda va al mar o se queda en el llano (hacia la Albufera por acequias), la cuenca es la del cauce
+    principal más cercano (channel_name), que es el que puede desbordarse hasta ella. Sin cuencas calculadas, las
+    columnas quedan vacías."""
+    columns = ["zone_id", "drain_kind", "drain_area_km2", "basin_id", "basin_name", "basin_area_km2", "basin_complete",
+               "basin_towns"]
+    basins = get_basins()
+    if basins is None or not ZONE_BASINS_FILE.exists():
+        return pd.DataFrame({"zone_id": zones["zone_id"]}).reindex(columns=columns)
+    own = zones[["zone_id", "channel_name"]].merge(pd.read_parquet(ZONE_BASINS_FILE), on="zone_id", how="left")
+    by_ign_name = {name: basin_id for basin_id, names in zip(basins["id"], basins["cauces_ign"], strict=True)
+                   for name in names.split("|")}
+    drains_to_channel = own["basin_id"] > 0
+    own["drain_kind"] = np.where(drains_to_channel, "cauce", own["basin_id"].map(DRAIN_KINDS))
+    own["basin_id"] = own["basin_id"].where(drains_to_channel, own["channel_name"].map(by_ign_name))
+    attributes = basins.rename(columns={"id": "basin_id", "cauce": "basin_name", "area_km2": "basin_area_km2",
+                                        "completa": "basin_complete", "municipios_cabecera": "basin_towns"})
+    own = own.merge(attributes.drop(columns=["geometry", "cauces_ign"]), on="basin_id", how="left")
+    return own[columns]
 
 
 def get_district_summary() -> pd.DataFrame:

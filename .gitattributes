@@ -1,0 +1,11 @@
+# Finales de línea: LF en el repositorio. Los scripts de shell, siempre LF también en la copia de trabajo, porque
+# Linux (el contenedor) no ejecuta un script con CRLF ("exec /entrypoint.sh: no such file or directory")
+* text=auto
+*.sh text eol=lf
+
+# Binarios
+*.png binary
+*.pdf binary
+*.tif binary
+*.gpkg binary
+*.parquet binary

@@ -95,6 +95,12 @@ def area_outline() -> dict:
 
 
 @st.cache_resource
+def basins_geojson() -> dict | None:
+    """Cuencas que drenan al área, para el mapa (None si no se han calculado)."""
+    return services.get_basins_geojson()
+
+
+@st.cache_resource
 def places() -> list[dict]:
     """Municipios, distritos y barrios con su centro, para las sugerencias del buscador."""
     return services.list_places().to_dict("records")
@@ -131,6 +137,7 @@ def main() -> None:
         search_box()
         map_and_detail(data, card)
         how_to_read()
+        rain_box()
     with tab_table:
         zones_table()
     with tab_model:
@@ -156,7 +163,7 @@ def on_place() -> None:
         center=(place["lat"], place["lon"]), zoom=PLACE_ZOOM if is_own_place else ADDRESS_ZOOM,
         search_label=f"{place['detail']} {place['label']}" if is_own_place else place["label"], zone=zone,
         # El mapa solo se mueve cuando cambia view_id: al buscar, no al pulsar una celda
-        view_id=st.session_state.get("view_id", 0) + 1,
+        view_id=st.session_state.get("view_id", 0) + 1, view_bounds=None,
         # Un municipio o barrio puede tener el centro en un hueco sin celdas (un arrozal): solo se avisa de las direcciones
         search_outside=zone is None and not is_own_place,
     )
@@ -187,14 +194,18 @@ def map_and_detail(data, card: dict) -> None:
     """Mapa a la izquierda; leyenda y ficha de la celda a la derecha, a la vista al pulsar. Es un fragmento: al pulsar
     una celda solo se vuelve a ejecutar esta parte, no la página entera, y la respuesta es mucho más rápida."""
     map_col, detail_col = st.columns(MAP_COLUMNS, gap="medium")
+    selected = data[data["zone_id"] == st.session_state.get("zone")]
+    selected_basin = selected["basin_id"].iloc[0] if not selected.empty else None
     with map_col:
         components.cell_map(
             grid=map_grid(), colors=COLORS, opacity=OPACITY, observed_colors=observed_colors(),
-            observed_opacity=OBSERVED_OPACITY, area=area_outline(),
+            observed_opacity=OBSERVED_OPACITY, area=area_outline(), basins=basins_geojson(),
             dark=dark_theme(), selected=st.session_state.get("zone"),
+            selected_basin=None if pd.isna(selected_basin) else int(selected_basin),
+            show_basins=st.session_state.get("show_basins", False),
             view={"id": st.session_state.get("view_id", 0),
                   "center": list(st.session_state.get("center", DEFAULT_CENTER)),
-                  "zoom": st.session_state.get("zoom", DEFAULT_ZOOM)},
+                  "zoom": st.session_state.get("zoom", DEFAULT_ZOOM), "bounds": st.session_state.get("view_bounds")},
             height=MAP_HEIGHT_PX, key="mapa", on_cell=on_cell,
         )
     with detail_col:
@@ -225,6 +236,23 @@ def legend(data: pd.DataFrame) -> None:
     st.markdown(f"**Inundado en la DANA** (actívalo en el control de capas): {severities}", unsafe_allow_html=True)
     if "search_label" in st.session_state:
         st.caption(f"Ubicación buscada: {st.session_state['search_label']}")
+
+
+def rain_box() -> None:
+    """Por qué el mapa no usa la lluvia y dónde mirarla: la lluvia que desborda los barrancos cae en su cuenca alta."""
+    with st.expander("¿Y la lluvia?"):
+        st.markdown(
+            "El mapa no usa la lluvia, y es a propósito. En la DANA del 29-10-2024, el agua que inundó L'Horta Sud "
+            "**bajó por los barrancos desde su cuenca alta**: en Turís cayeron 185 mm en una hora y 772 mm en 24 horas, "
+            "récords de la red de AEMET. Si un barranco se desborda depende de la lluvia en su cuenca, a decenas de "
+            "kilómetros; hasta dónde llega el agua depende del terreno, y eso es lo que aprende el modelo. Con un solo "
+            "episodio no se puede aprender cuánta lluvia hace falta para inundar: por eso el mapa no cambia con la "
+            "previsión.\n\n"
+            "En la ficha de cada celda verás **de qué cuenca le viene el agua**. Para saber si hoy hay peligro, "
+            "consulta las fuentes oficiales: [avisos de AEMET](https://www.aemet.es/es/eltiempo/prediccion/avisos), "
+            "[caudales en tiempo real del SAIH del Júcar](https://saih.chj.es) y el "
+            "[112 Comunitat Valenciana](https://www.112cv.gva.es)."
+        )
 
 
 def how_to_read() -> None:
@@ -271,8 +299,45 @@ def zone_detail(zone_id: int, data, card: dict) -> None:
             f"mayor probabilidad, que concentran la mitad ({pct(ALTO_RECALL)}) de lo inundado. En el área piloto se "
             f"inundó el {pct(card['flooded_cells'] / card['cells'])} de las celdas."
         )
+    water_origin(row)
     terrain_and_official_maps(row)
     observed_in_cell(zone_id)
+
+
+def show_basin(bbox: list[float]) -> None:
+    """Botón "Ver la cuenca en el mapa": muestra la capa de cuencas y encuadra la de la celda."""
+    st.session_state.update(show_basins=True, view_bounds=bbox, view_id=st.session_state.get("view_id", 0) + 1)
+
+
+def water_origin(row: pd.Series) -> None:
+    """De dónde viene el agua que puede llegar a la celda: el cauce al que va su agua y la cuenca de ese cauce, donde
+    cae la lluvia que lo desborda. Es contexto calculado con el terreno: el modelo no lo usa."""
+    if pd.isna(row.get("basin_id")):
+        return
+    name = row["basin_name"]
+    st.markdown("**¿De dónde viene el agua?**")
+    if row["drain_kind"] == "cauce":
+        text = (f"El agua de esta celda va a parar a **{name}**, que en ese punto recoge la lluvia de "
+                f"**{es(row['drain_area_km2'])} km²**.")
+    else:
+        where = "va directamente al mar" if row["drain_kind"] == "mar" else (
+            "se queda en el llano y va hacia la Albufera o el mar por acequias y alcantarillado")
+        text = (f"El agua que cae en esta celda {where}, sin pasar por un barranco. El cauce principal más cercano es "
+                f"**{name}**, a {es(row['dist_channel_km'] * M_PER_KM)} m: si se desborda, como en la DANA, su agua "
+                "puede llegar hasta aquí.")
+    if row["basin_complete"]:
+        towns = " y ".join(row["basin_towns"].rsplit(", ", 1))
+        text += f" Su cuenca mide **{es(row['basin_area_km2'])} km²** y empieza en {towns}."
+    else:
+        text += " Su cuenca es mayor que todo el terreno estudiado: no se puede medir entera."
+    st.markdown(text + " Lo que desborda un cauce es la lluvia en toda su cuenca, aguas arriba, no solo la que cae "
+                       "aquí.")
+    basin = next((f for f in (basins_geojson() or {}).get("features", []) if f["properties"]["id"] == row["basin_id"]),
+                 None)
+    if basin:
+        st.button("Ver la cuenca en el mapa", key="ver_cuenca", on_click=show_basin, args=(basin["properties"]["bbox"],))
+    st.caption("Calculado con el terreno (MDT05 del IGN y Copernicus DEM) y los cauces del IGN. Es contexto: el "
+               "modelo no lo usa.")
 
 
 def terrain_and_official_maps(row: pd.Series) -> None:
