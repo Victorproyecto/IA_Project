@@ -11,12 +11,16 @@ el mapa, no una variable del modelo.
    dirección del flujo (D8).
 3. Cada píxel sigue el flujo hasta su desagüe: el primer píxel de cauce o de mar de su camino. Se guarda cuánta
    superficie drena a ese punto.
-4. Para cada río al que va agua del área piloto (los tramos que el IGN llama distinto se agrupan: config.CHANNEL_GROUPS), su cuenca aguas arriba del punto más bajo al que llega esa agua:
-   polígono, superficie, si queda entera dentro del terreno y municipios de cabecera.
+4. Para cada río al que va agua del área piloto (los tramos que el IGN llama distinto se agrupan:
+   config.CHANNEL_GROUPS), su cuenca aguas arriba del punto más bajo al que llega esa agua: polígono, superficie,
+   si queda entera dentro del terreno y municipios de cabecera.
+5. El recorrido de su cauce principal: desde la salida, aguas arriba por el píxel que más superficie recoge, hasta
+   la cabecera. Se guarda de la cabecera a la salida, en el sentido en que baja el agua.
 
-Salida: data/preparados/cuencas_vertientes.gpkg y desague_cuencas.tif (recortado al área piloto; banda 1: cuenca del
-desagüe, 0 si no llega a un cauce con nombre y -1 si va al mar; banda 2: km² que drenan al desagüe). Con
-data/procesados/zones.parquet ya generado, escribe además zone_basins.parquet (una fila por celda).
+Salida: data/preparados/cuencas_vertientes.gpkg, cauces_cuencas.gpkg (paso 5) y desague_cuencas.tif (recortado al
+área piloto; banda 1: cuenca del desagüe, 0 si no llega a un cauce con nombre y -1 si va al mar; banda 2: km² que
+drenan al desagüe). Con data/procesados/zones.parquet ya generado, escribe además zone_basins.parquet (una fila por
+celda).
 """
 
 import logging
@@ -33,12 +37,12 @@ from rasterio.windows import from_bounds
 from rasterio.windows import transform as window_transform
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import breadth_first_order
-from shapely.geometry import box, shape
+from shapely.geometry import LineString, box, shape
 from shapely.ops import unary_union
 
 from src.config import (
-    BASIN_RES_M, BASINS_EXTENT, BASINS_FILE, CHANNEL_GROUPS, CRS, DRAINAGE_FILE, PILOT_EXTENT, SEA_ALTITUDE_M,
-    RAW_DIR, ZONE_BASINS_FILE, ZONES_FILE,
+    BASIN_RES_M, BASIN_STREAMS_FILE, BASINS_EXTENT, BASINS_FILE, CHANNEL_GROUPS, CRS, DRAINAGE_FILE, PILOT_EXTENT,
+    RAW_DIR, SEA_ALTITUDE_M, ZONE_BASINS_FILE, ZONES_FILE,
 )
 from src.pipeline.ingest import HAND_BURN_M, _files, flow_direction, flow_targets, main_channels, path_ends
 
@@ -53,10 +57,16 @@ SIMPLIFY_M = 50
 # Municipios de cabecera: los que ocupan al menos esta fracción de la cuenca, de mayor a menor altitud media
 HEADWATER_MIN_SHARE = 0.05
 HEADWATER_TOWNS = 4
+# El recorrido del cauce principal empieza donde ya recoge esta superficie (más arriba son vaguadas sin cauce), o esta
+# fracción de su cuenca si es pequeña (para que también tenga recorrido), y se simplifica a esta tolerancia
+STREAM_HEAD_KM2 = 1
+STREAM_HEAD_SHARE = 0.05
+STREAM_SIMPLIFY_M = 25
 
 
 def terrain() -> tuple[np.ndarray, object]:
-    """Altitud (m, NaN sin datos) de BASINS_EXTENT a BASIN_RES_M y su transformación: MDT05 donde hay, GLO-30 donde no."""
+    """Altitud (m, NaN sin datos) de BASINS_EXTENT a BASIN_RES_M y su transformación: MDT05 donde hay y, donde no,
+    GLO-30."""
     sources = [rasterio.open(f) for f in _files("cnig_mdt05", "PNOA_MDT05_*.tif")]
     mosaic, transform = merge(sources, bounds=BASINS_EXTENT, res=BASIN_RES_M, resampling=Resampling.average,
                               nodata=NO_DATA)
@@ -99,6 +109,21 @@ def upstream_graph(target: np.ndarray) -> csr_matrix:
 def catchment(graph: csr_matrix, outlet: int) -> np.ndarray:
     """Píxeles (índices planos) cuya agua pasa por la salida indicada, ella incluida."""
     return breadth_first_order(graph, outlet, directed=True, return_predecessors=False)
+
+
+def main_stem(graph: csr_matrix, count: np.ndarray, outlet: int, min_pixels: int) -> list[int]:
+    """Píxeles del cauce principal que llega a la salida, de la cabecera a la salida: desde la salida se sube por el
+    píxel vecino que más superficie recoge, mientras recoja al menos min_pixels."""
+    path = [outlet]
+    while True:
+        sources = graph.indices[graph.indptr[path[-1]]:graph.indptr[path[-1] + 1]]
+        if sources.size == 0:
+            break
+        upstream = sources[np.argmax(count[sources])]
+        if count[upstream] < min_pixels:
+            break
+        path.append(int(upstream))
+    return path[::-1]
 
 
 def _headwater_towns(cells: np.ndarray, municipality: np.ndarray, names: list[str], altitude: np.ndarray) -> str:
@@ -175,6 +200,16 @@ def build() -> None:
         basin_of_channel[channel] = basin_id
     basins = gpd.GeoDataFrame(basins, crs=CRS)
     basins.to_file(BASINS_FILE, driver="GPKG")
+    # Recorrido del cauce principal de cada cuenca (centros de los píxeles, en el sentido del agua)
+    streams = []
+    for basin_id, outlet, area_km2 in zip(basins["id"], outlets["end"], basins["area_km2"], strict=True):
+        head_pixels = max(2, round(min(STREAM_HEAD_KM2, STREAM_HEAD_SHARE * area_km2) / pixel_km2))
+        rows_, cols_ = np.divmod(np.array(main_stem(graph, count, outlet, head_pixels)), shape_[1])
+        xs, ys = transform * (cols_ + 0.5, rows_ + 0.5)
+        if len(xs) > 1:
+            line = LineString(zip(xs, ys, strict=True)).simplify(STREAM_SIMPLIFY_M)
+            streams.append({"id": basin_id, "geometry": line})
+    gpd.GeoDataFrame(streams, crs=CRS).to_file(BASIN_STREAMS_FILE, driver="GPKG")
     for b in basins.itertuples():
         log.info("cuenca %d %s: %.1f km2%s; cabecera: %s", b.id, b.cauce, b.area_km2, "" if b.completa
                  else " (no cabe entera en el terreno)", b.municipios_cabecera)

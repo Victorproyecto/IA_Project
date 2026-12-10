@@ -1,0 +1,117 @@
+/* Estilos de la aplicación (src/frontend/app.py), cargados una sola vez al principio de la página. Los selectores
+   [data-testid=...] son de Streamlit y pueden cambiar entre versiones (está fijada en requirements.txt).
+   Tamaño mínimo del texto: 15 px (0,95 rem). */
+
+/* --- Toda la página ------------------------------------------------------------------------------------------ */
+/* Textos pequeños de Streamlit (leyendas grises, pestañas, desplegables, etiquetas, botones e indicadores van a 14 px):
+   15 px como mínimo; los mayores no cambian. No se puede hacer con el tema (baseFontSize en [theme] fija un único tema
+   y el botón de tema claro / oscuro deja de funcionar) */
+/* body delante: más especificidad que las clases que genera Streamlit, y alcanza también la ventana de la ficha
+   técnica, que Streamlit pinta fuera del contenedor de la aplicación */
+body [data-testid='stMarkdownContainer'] p { font-size: max(0.95rem, 1em); }
+body [data-testid='stCaptionContainer'] { font-size: 0.95rem; }
+/* Sin el icono de enlace que Streamlit pone junto a los títulos (al pulsarlo, la página salta a ese apartado) */
+[data-testid='stHeaderActionElements'] { display: none; }
+/* Sin la barra superior de Streamlit (su menú: volver a ejecutar, ajustes, imprimir, grabar la pantalla, "Acerca
+   de"): el tema se cambia con el botón propio y el resto no lo necesita quien consulta el mapa. El mapa gana su alto */
+[data-testid='stHeader'] { display: none; }
+
+/* --- Cabecera ---------------------------------------------------------------------------------------------- */
+/* Margen de arriba de 1,25 rem en lugar de los 6 rem de Streamlit (no hay barra superior) y laterales de 1,5 rem en
+   lugar de 5 rem en modo ancho: el mapa gana alto y unos 100 px de ancho */
+[data-testid='stMainBlockContainer'] { padding-top: 1.25rem; padding-bottom: 1rem; padding-left: 1.5rem;
+  padding-right: 1.5rem; }
+.inundai-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 4px; }
+.inundai-brand { display: flex; align-items: center; gap: 10px; }
+.inundai-logo { width: 2.4rem; height: 2.4rem; }
+.inundai-name { font-size: 2rem; font-weight: 700; letter-spacing: 0.5px; }
+.inundai-question { font-size: 1.15rem; font-weight: 600; }
+.inundai-sub { font-size: 0.95rem; opacity: 0.65; }
+/* Aviso legal: visible siempre, pero en una franja estrecha */
+[data-testid='stAlertContainer'] { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+/* En el móvil, cabecera mínima para que el mapa ocupe la pantalla: título y aviso más pequeños y sin la línea del
+   área y el modelo (está en la pestaña Modelo y datos) */
+@media (max-width: 640px) {
+  /* Título y botón de tema en la misma fila (Streamlit apila las columnas en el móvil) */
+  .st-key-cabecera [data-testid='stHorizontalBlock'] { flex-wrap: nowrap; align-items: center; }
+  .st-key-cabecera [data-testid='stColumn'] { min-width: 0; }
+  .st-key-cabecera [data-testid='stColumn']:last-child { flex: 0 0 auto; width: auto; }
+  .inundai-name { font-size: 1.6rem; }
+  .inundai-logo { width: 2rem; height: 2rem; }
+  .inundai-question { font-size: 1rem; }
+  .inundai-sub { display: none; }
+  [data-testid='stAlertContainer'] { font-size: 0.95rem; }
+}
+
+/* --- Ficha técnica (ventana) --------------------------------------------------------------------------------- */
+.inundai-sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.inundai-sheet-place { font-size: 1.6rem; font-weight: 700; }
+.inundai-sheet-where { font-size: 1rem; opacity: 0.7; }
+.inundai-badge { padding: 3px 12px; border-radius: 4px; color: #fff; font-weight: 700; font-size: 1rem; }
+.inundai-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0; }
+.inundai-kpi { border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 8px; padding: 10px 14px;
+  border-left-width: 5px; }
+.inundai-kpi-label { font-size: 0.95rem; opacity: 0.75; }
+.inundai-kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.25; }
+.inundai-kpi-note { font-size: 0.95rem; opacity: 0.75; }
+.inundai-prob { margin: 4px 0 18px; }
+.inundai-prob-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 26px; }
+.inundai-prob-bar { position: relative; display: flex; height: 14px; border-radius: 7px; }
+.inundai-prob-bar > div { height: 100%; }
+.inundai-prob-bar > div:first-child { border-radius: 7px 0 0 7px; }
+.inundai-prob-bar > div:nth-child(3) { border-radius: 0 7px 7px 0; }
+.inundai-prob-mark { position: absolute; top: -24px; transform: translateX(-50%); text-align: center;
+  font-size: 0.95rem; font-weight: 700; white-space: nowrap; }
+.inundai-prob-mark::after { content: ""; display: block; width: 3px; height: 18px; margin: 2px auto 0;
+  background: currentColor; border-radius: 2px; }
+.inundai-prob-scale { display: flex; font-size: 0.95rem; opacity: 0.75; margin-top: 6px; }
+.inundai-section { font-size: 1.05rem; font-weight: 700; margin: 4px 0 10px; }
+.inundai-terrain { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.inundai-tile { border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 8px; padding: 8px 12px;
+  background: rgba(128, 128, 128, 0.06); }
+.inundai-tile-label { font-size: 0.95rem; opacity: 0.75; }
+.inundai-tile-value { font-size: 1.25rem; font-weight: 700; }
+.inundai-tile-note { font-size: 0.95rem; opacity: 0.75; }
+.inundai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.inundai-chip { padding: 4px 12px; border-radius: 14px; font-size: 0.95rem; border: 1px solid rgba(128, 128, 128, 0.4); }
+.inundai-chip-in { background: rgba(178, 24, 43, 0.12); border-color: rgba(178, 24, 43, 0.5); }
+.inundai-note { font-size: 0.95rem; opacity: 0.7; margin-top: 8px; }
+/* En el móvil, la escala de la barra solo dice el nivel (el umbral no cabe) */
+@media (max-width: 640px) { .inundai-prob-from { display: none; } }
+
+/* --- Pestaña Por municipio: tabla de barras ------------------------------------------------------------------ */
+.inundai-areas { width: 100%; border-collapse: collapse; font-size: 15px; }
+/* Cabecera fija al desplazarse por la tabla: con el fondo de la página (claro u oscuro), para que no se vean las filas
+   debajo */
+.inundai-areas th { position: sticky; top: 0; z-index: 1; text-align: left; font-weight: 600; padding: 8px 10px;
+  background: #ffffff; border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
+.inundai-areas.inundai-dark th { background: #0e1117; }
+.inundai-areas th span { opacity: 0.7; }
+.inundai-areas td { padding: 6px 10px; border-bottom: 1px solid rgba(128, 128, 128, 0.15); white-space: nowrap; }
+/* Cada fila se pulsa para ver el municipio en el mapa (components/area_table.js) */
+.inundai-areas tbody tr { cursor: pointer; }
+.inundai-areas tbody tr:hover, .inundai-areas tbody tr:focus-visible { background: rgba(128, 128, 128, 0.1); }
+.inundai-areas tbody tr:focus-visible { outline: 2px solid #2C7BB6; outline-offset: -2px; }
+.inundai-areas tbody tr:hover .inundai-place { text-decoration: underline; }
+.inundai-areas td.num, .inundai-areas th.num { text-align: right; }
+/* Las demás columnas, al ancho de su contenido; la barra se queda con todo lo que sobra */
+.inundai-areas td, .inundai-areas th { width: 1%; }
+.inundai-areas td.bar-cell, .inundai-areas th.bar-cell { width: auto; }
+/* Barra del reparto: tramos separados por 1 px del fondo, extremos redondeados. Cada tramo crece en proporción a sus
+   celdas (flex-grow, desde app.py) y mide al menos 6 px: un nivel con muy pocas celdas se sigue viendo */
+.inundai-bar { display: flex; gap: 1px; height: 20px; border-radius: 4px; overflow: hidden; }
+.inundai-bar div { flex-basis: 0; min-width: 6px; color: #ffffff; font-size: 15px; font-weight: 600;
+  line-height: 20px; text-align: center; overflow: hidden; }
+.inundai-bar div:hover { filter: brightness(1.15); }
+/* Lo inundado en la DANA: una barra fina en morado (el color de lo inundado en el mapa) y su porcentaje */
+.inundai-flood { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.inundai-flood-track { width: 80px; height: 8px; border-radius: 4px; background: rgba(128, 128, 128, 0.2);
+  overflow: hidden; }
+.inundai-flood-track div { height: 100%; border-radius: 4px; }
+.inundai-flood span { min-width: 3.2em; text-align: right; }
+.inundai-areas th { white-space: nowrap; }
+/* En el móvil: títulos en varias líneas, sin las cifras dentro de la barra ni la barra de lo inundado (queda su %) */
+@media (max-width: 640px) {
+  .inundai-areas th { white-space: normal; }
+  .inundai-bar-label, .inundai-flood-track { display: none; }
+}

@@ -48,6 +48,8 @@ EXPERIMENTS_FILE = MODELS_DIR / "experiments.jsonl"
 # igual, sin esa información
 BASINS_FILE = PREPARED_DIR / "cuencas_vertientes.gpkg"
 DRAINAGE_FILE = PREPARED_DIR / "desague_cuencas.tif"
+# Recorrido del cauce principal de cada cuenca, de la cabecera a su salida (para dibujar por dónde baja el agua)
+BASIN_STREAMS_FILE = PREPARED_DIR / "cauces_cuencas.gpkg"
 ZONE_BASINS_FILE = PROCESSED_DIR / "zone_basins.parquet"
 
 # Todo el trabajo espacial se hace en ETRS89 / UTM 30N; el mapa usa WGS84
@@ -68,9 +70,9 @@ PILOT_COMARCAS = {
     ],
 }
 PILOT_MUNICIPALITIES = [municipality for members in PILOT_COMARCAS.values() for municipality in members]
-# Rectángulo en ETRS89 / UTM 30N (x_min, y_min, x_max, y_max) que contiene esos municipios enteros; dentro solo se quedan
-# sus celdas. Coordenadas múltiplos de 100 y 250 m para que ningún tamaño de celda recorte el borde. Las áreas solo se
-# definen aquí, en metros: lo que necesita grados (geocodificación, recortes) se calcula a partir de ellas.
+# Rectángulo en ETRS89 / UTM 30N (x_min, y_min, x_max, y_max) que contiene esos municipios enteros; dentro solo se
+# quedan sus celdas. Coordenadas múltiplos de 100 y 250 m para que ningún tamaño de celda recorte el borde. Las áreas
+# solo se definen aquí, en metros: lo que necesita grados (geocodificación, recortes) se calcula a partir de ellas.
 PILOT_EXTENT = (705000, 4351000, 735500, 4383500)
 # Prueba externa: la Ribera (Magro y Xúquer: Algemesí, l'Alcúdia, Carlet, Guadassuar...), otra cuenca. El modelo nunca
 # la ve: solo se predice para medir si generaliza. Llega hasta el límite del MDT descargado (39,16° N)
@@ -122,9 +124,9 @@ EXCLUDED_CHANNEL_NAMES = ["Antiguo Cauce del Rio Túria"]
 BASINS_EXTENT = (672500, 4337500, 743000, 4394500)
 BASIN_RES_M = 25
 # El IGN da varios nombres a un mismo río según el tramo: se agrupan bajo un nombre para el usuario (cauce -> río). La
-# rambla del Poyo son tres tramos seguidos: "Barranco de Chiva o Rambla de Pollo" hasta Riba-roja, "Barranc dels Cavalls"
-# hasta la confluencia con la Horteta y "Barranc de Torrent" por Paiporta y Catarroja hasta la Albufera. El nuevo cauce
-# del Turia es el "Canal del Riu Túria"
+# rambla del Poyo son tres tramos seguidos: "Barranco de Chiva o Rambla de Pollo" hasta Riba-roja, "Barranc dels
+# Cavalls" hasta la confluencia con la Horteta y "Barranc de Torrent" por Paiporta y Catarroja hasta la Albufera. El
+# nuevo cauce del Turia es el "Canal del Riu Túria"
 CHANNEL_GROUPS = {
     "Barranco de Chiva o Rambla de Pollo": "rambla del Poyo",
     "Barranc dels Cavalls": "rambla del Poyo",
@@ -150,10 +152,10 @@ GEOLOGY_LABELS = {"geo_aluvial": "llanura de inundación o fondo de valle", "geo
                   "geo_abanico": "abanico aluvial", "geo_glacis": "glacis o coluvión"}
 # En la ficha de la celda, su geología es el grupo que más ocupa si llega a esta fracción; si no, "otros"
 GEOLOGY_DOMINANT_MIN_FRACTION = 0.5
-# Variables del modelo: terreno, suelo, cauces y geología. Los mapas oficiales de peligrosidad (PATRICOVA y SNCZI) no son
-# variables: son la referencia con la que se compara. height_above_channel_m (HAND: altura sobre el cauce o el mar al
-# que llega el agua de la celda siguiendo la pendiente) une altitud y cauce: el agua desbordada llega a lo que está poco
-# por encima del cauce, no a lo que está a poca altitud sobre el mar
+# Variables del modelo: terreno, suelo, cauces y geología. Los mapas oficiales de peligrosidad (PATRICOVA y SNCZI) no
+# son variables: son la referencia con la que se compara. height_above_channel_m (HAND: altura sobre el cauce o el mar
+# al que llega el agua de la celda siguiendo la pendiente) une altitud y cauce: el agua desbordada llega a lo que está
+# poco por encima del cauce, no a lo que está a poca altitud sobre el mar
 FEATURES = [
     "altitude_avg",
     "slope_avg",

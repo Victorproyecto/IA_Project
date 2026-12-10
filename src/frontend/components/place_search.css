@@ -6,10 +6,14 @@
   color: var(--st-text-color, #31333f);
 }
 
+/* La etiqueta solo la leen los lectores de pantalla: el texto de ayuda ya está dentro del campo, y así el mapa sube */
 .label {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-size: 14px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .input {

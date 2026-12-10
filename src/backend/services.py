@@ -16,8 +16,9 @@ from pyproj import CRS as ProjCRS
 from shapely.geometry import Point
 
 from src.config import (
-    BASINS_FILE, CELL_SIZE_M, CRS, CRS_WEB, DATA_SOURCES_FILE, EPISODE_NAME, FLOOD_EVENTS_FILE, MODEL_CARD_FILE, PILOT_COMARCAS,
-    PILOT_EXTENT, PREDICTIONS_DIR, PREPARED_DIR, PREPARED_FILES, RISK_LEVELS, SEVERITY_ORDER, SNCZI_COLUMN, ZONE_BASINS_FILE, ZONES_FILE,
+    BASIN_STREAMS_FILE, BASINS_FILE, CELL_SIZE_M, CRS, CRS_WEB, DATA_SOURCES_FILE, EPISODE_NAME, FLOOD_EVENTS_FILE,
+    MODEL_CARD_FILE, PILOT_COMARCAS, PILOT_EXTENT, PREDICTIONS_DIR, PREPARED_DIR, PREPARED_FILES, RISK_LEVELS,
+    SEVERITY_ORDER, SNCZI_COLUMN, ZONE_BASINS_FILE, ZONES_FILE,
 )
 from src.pipeline.features import area_unit
 
@@ -85,7 +86,8 @@ def get_predictions(model_version: str | None = None) -> pd.DataFrame:
 def get_risk_map() -> gpd.GeoDataFrame:
     """Zonas en WGS84 unidas a su predicción y a lo observado en la DANA, lista para pintar."""
     columns = ["zone_id", "name", "municipality", "district", "neighbourhood", "altitude_avg", "slope_avg",
-               "imperviousness", "geology", "patricova_level", SNCZI_COLUMN, "dist_channel_km", "height_above_channel_m", "channel_name", "geometry"]
+               "imperviousness", "geology", "patricova_level", SNCZI_COLUMN, "dist_channel_km",
+               "height_above_channel_m", "channel_name", "geometry"]
     events = pd.read_parquet(FLOOD_EVENTS_FILE)[["zone_id", "flooded_fraction", "severity"]]
     data = get_zones_web()[columns].merge(get_predictions(), on="zone_id").merge(events, on="zone_id", how="left")
     data["observed"] = data["severity"].fillna("No inundada")
@@ -113,6 +115,25 @@ def get_basins_geojson() -> dict | None:
     web["principal"] = web["area_km2"] >= BASIN_MAP_MIN_KM2
     web["bbox"] = [[round(v, 5) for v in geom.bounds] for geom in web.geometry]
     return json.loads(web[["id", "cauce", "area_km2", "completa", "principal", "bbox", "geometry"]].to_json())
+
+
+def get_basin_streams_geojson() -> dict | None:
+    """Recorrido del cauce principal de cada cuenca de alguna celda, de la cabecera a la salida, en el sentido en que
+    baja el agua: GeoJSON en WGS84 con el id de la cuenca, su cauce y si se dibuja siempre (principal: al menos
+    BASIN_MAP_MIN_KM2; el de una cuenca pequeña solo se ve con una celda suya seleccionada). None si no se han
+    calculado.
+
+    Solo las cuencas a las que va el agua de alguna celda (o su cauce más cercano): el rectángulo de las cuencas también
+    toca cauces del sur, fuera del área, y algunos (Barranc de Pilotes, de Sabater, El Barranquet) salen con la cuenca
+    del Magro, porque su línea del IGN toca el recorrido de este: dibujarlos repetiría el Magro tres veces."""
+    basins = get_basins()
+    if basins is None or not BASIN_STREAMS_FILE.exists():
+        return None
+    used = set(get_zone_basins(get_zones())["basin_id"].dropna().astype(int))
+    streams = gpd.read_file(BASIN_STREAMS_FILE).merge(basins[["id", "cauce", "area_km2"]], on="id")
+    streams = streams[streams["id"].isin(used)]
+    streams["principal"] = streams["area_km2"] >= BASIN_MAP_MIN_KM2
+    return json.loads(streams[["id", "cauce", "principal", "geometry"]].to_crs(CRS_WEB).to_json())
 
 
 def get_zone_basins(zones: pd.DataFrame) -> pd.DataFrame:
@@ -151,6 +172,22 @@ def get_district_summary() -> pd.DataFrame:
     return summary.reset_index().sort_values(["Alto", "Medio"], ascending=False)
 
 
+def get_zone_bounds(zone_id: int) -> list[float]:
+    """Recuadro [oeste, sur, este, norte] en WGS84 de una celda."""
+    zones = get_zones()
+    cell = zones.loc[zones["zone_id"] == zone_id, "geometry"]
+    return [float(value) for value in cell.to_crs(CRS_WEB).total_bounds]
+
+
+def get_district_bounds() -> dict[str, list[float]]:
+    """Recuadro [oeste, sur, este, norte] en WGS84 de las celdas de cada distrito (municipio fuera de València), con
+    los mismos nombres que get_district_summary: para encuadrarlo en el mapa."""
+    zones = get_zones_web()
+    bounds = zones.geometry.bounds.assign(zona=area_unit(zones, "distrito").to_numpy()).groupby("zona")
+    box = pd.concat([bounds["minx"].min(), bounds["miny"].min(), bounds["maxx"].max(), bounds["maxy"].max()], axis=1)
+    return {zona: [float(value) for value in row] for zona, row in box.iterrows()}
+
+
 @lru_cache
 def get_map_grid() -> dict:
     """Cuadrícula del área piloto para el mapa del navegador, que construye ahí las celdas (un byte por celda).
@@ -179,24 +216,30 @@ def get_map_grid() -> dict:
 
 
 def get_area_outline() -> dict:
-    """Límite de València, L'Horta Sud y L'Horta Oest para dibujarlo sobre el mapa: GeoJSON en WGS84 con una línea por
-    comarca (propiedad "comarca").
+    """Área estudiada (València, L'Horta Sud y L'Horta Oest) para encuadrarla en el mapa al entrar:
+    GeoJSON en WGS84 con un único (multi)polígono.
 
-    Sale de los límites municipales del IGN que prepara la ingesta (data/preparados), unidos por comarca
-    (config.PILOT_COMARCAS)."""
+    Sale de los límites municipales del IGN que prepara la ingesta (data/preparados): los de los municipios de
+    config.PILOT_COMARCAS, unidos."""
     municipalities = gpd.read_file(PREPARED_DIR / PREPARED_FILES["municipalities"]).to_crs(CRS)
-    comarca_of = {name: comarca for comarca, members in PILOT_COMARCAS.items() for name in members}
-    area = municipalities[municipalities["municipio"].isin(comarca_of)]
-    area = area.assign(comarca=area["municipio"].map(comarca_of)).dissolve("comarca").reset_index()
-    area = area[["comarca", "geometry"]].set_geometry(area.simplify(OUTLINE_SIMPLIFY_M).boundary)
-    return json.loads(area.to_crs(CRS_WEB).to_json())
+    members = {name for names in PILOT_COMARCAS.values() for name in names}
+    area = municipalities[municipalities["municipio"].isin(members)]
+    outline = gpd.GeoDataFrame(geometry=[area.union_all().simplify(OUTLINE_SIMPLIFY_M)], crs=area.crs)
+    return json.loads(outline.to_crs(CRS_WEB).to_json())
+
+
+def get_area_bounds() -> list[float]:
+    """Recuadro [oeste, sur, este, norte] del área estudiada en WGS84, para encuadrar el mapa al entrar."""
+    outline = gpd.GeoDataFrame.from_features(get_area_outline()["features"], crs=CRS_WEB)
+    return [float(value) for value in outline.total_bounds]
 
 
 def get_zone_history(zone_id: int) -> pd.DataFrame:
     """Lo observado en la celda durante la DANA: severidad, fracción inundada y fuente (Copernicus EMS y/o GVA)."""
     events = pd.read_parquet(FLOOD_EVENTS_FILE)
     events = events[events["zone_id"] == int(zone_id)]
-    return events.assign(episode=EPISODE_NAME)[["episode", "severity", "flooded_fraction", "source"]].reset_index(drop=True)
+    columns = ["episode", "severity", "flooded_fraction", "source"]
+    return events.assign(episode=EPISODE_NAME)[columns].reset_index(drop=True)
 
 
 def find_zone(lat: float, lon: float) -> int | None:

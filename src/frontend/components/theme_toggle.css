@@ -1,15 +1,33 @@
-/* Botón de tema: discreto, con el borde y el texto del tema activo */
+/* Botón de tema: un icono redondo y discreto (luna o sol), con el borde y el color del tema activo */
 .dana-theme {
   float: right;
-  padding: 4px 12px;
-  font: 14px var(--st-font, "Source Sans Pro", sans-serif);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   color: inherit;
   background: transparent;
   border: 1px solid rgba(128, 128, 128, 0.5);
-  border-radius: 8px;
+  border-radius: 50%;
   cursor: pointer;
 }
 
 .dana-theme:hover {
   border-color: currentColor;
+}
+
+.dana-theme svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* La luna es una forma rellena; el sol, un círculo con rayos */
+.dana-theme svg path:only-child {
+  stroke: none;
 }

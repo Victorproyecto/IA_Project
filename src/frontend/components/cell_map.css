@@ -17,7 +17,7 @@
 /* Control de capas: una casilla por capa para mostrarla u ocultarla */
 .dana-layers {
   padding: 6px 10px;
-  font: 14px/1.7 var(--st-font, "Source Sans Pro", sans-serif);
+  font: 15px/1.7 var(--st-font, "Source Sans Pro", sans-serif);
   color: #333333;
   background: #ffffff;
 }
@@ -48,7 +48,7 @@
 /* Leyenda flotante y tarjeta de la celda: recuadros blancos con sombra, como los controles de un visor */
 .dana-legend,
 .dana-card {
-  font: 14px/1.4 var(--st-font, "Source Sans Pro", sans-serif);
+  font: 15px/1.4 var(--st-font, "Source Sans Pro", sans-serif);
   color: #262730;
   background: rgba(255, 255, 255, 0.95);
   border-radius: 6px;
@@ -78,56 +78,143 @@
   border-radius: 3px;
 }
 
+/* "Sin color: no se evalúa": un cuadro vacío de borde discontinuo */
+.dana-swatch-none {
+  border-style: dashed;
+  border-color: currentColor;
+  opacity: 0.6;
+}
+
 .dana-card {
   position: relative;
-  width: 290px;
-  padding: 12px 14px;
+  width: 320px;
+  padding: 12px 14px 12px 16px;
+  font-size: 16px;
+  /* Franja del color del nivel a la izquierda */
+  border-left: 5px solid var(--risk, transparent);
   /* Debajo de los botones de zoom */
   clear: both;
 }
 
 .dana-card-close {
   position: absolute;
-  top: 4px;
+  top: 6px;
   right: 8px;
   border: none;
   background: none;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1;
   color: inherit;
+  opacity: 0.6;
   cursor: pointer;
 }
 
+.dana-card-close:hover {
+  opacity: 1;
+}
+
 .dana-card-place {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
-  padding-right: 20px;
+  line-height: 1.2;
+  padding-right: 22px;
 }
 
 .dana-card-where {
-  font-size: 12px;
-  opacity: 0.7;
-  margin-bottom: 8px;
+  font-size: 15px;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+
+/* Nivel: etiqueta y medidor de tres tramos */
+.dana-card-risk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 .dana-card-badge {
-  display: inline-block;
-  padding: 4px 10px;
+  padding: 3px 10px;
+  font-size: 16px;
   border-radius: 4px;
   color: #ffffff;
+  background: var(--risk);
   font-weight: 700;
-  letter-spacing: 0.5px;
-  margin-bottom: 4px;
 }
 
-.dana-card p {
-  margin: 8px 0 0;
+/* La frase del nivel marca el tamaño mínimo del texto de la tarjeta */
+.dana-card-summary {
+  margin: 10px 0 0;
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+/* Datos con icono: si se inundó en la DANA y de dónde le puede llegar el agua */
+.dana-card-facts {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.dana-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.dana-fact + .dana-fact {
+  margin-top: 8px;
+}
+
+.dana-fact-icon svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dana-fact-icon .dana-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Colores de los iconos: morado como lo inundado en el mapa, verde lo que no se inundó, azul el agua */
+.dana-fact-flood .dana-fact-icon { color: #6A51A3; }
+.dana-fact-dry .dana-fact-icon { color: #2E7D32; }
+.dana-fact-water .dana-fact-icon { color: #2C7BB6; }
+
+.dana-fact-label {
+  display: block;
+  font-size: 15px;
+  opacity: 0.7;
+}
+
+.dana-fact-text {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .dana-card-more {
-  margin-top: 10px;
-  font-size: 12px;
-  opacity: 0.7;
+  width: 100%;
+  margin-top: 12px;
+  padding: 7px 10px;
+  font: 600 15px var(--st-font, "Source Sans Pro", sans-serif);
+  color: inherit;
+  background: rgba(128, 128, 128, 0.12);
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dana-card-more:hover {
+  background: rgba(128, 128, 128, 0.22);
 }
 
 .dana-dark .dana-legend,
@@ -138,8 +225,100 @@
 
 /* Pista mientras no se ha elegido ninguna zona: una línea, sin tarjeta completa */
 .dana-card.dana-hint {
+  border-left-width: 0;
   width: auto;
   max-width: 290px;
   padding: 8px 12px;
   font-weight: 600;
+}
+
+/* Móvil (pantalla estrecha): el mapa ocupa casi toda la pantalla, la leyenda va en una línea y la tarjeta de la zona
+   es más compacta. En el ordenador no cambia nada */
+@media (max-width: 640px) {
+  .dana-legend {
+    padding: 4px 8px;
+    font-size: 15px;
+    /* Sin tapar los botones de zoom de la izquierda: si no cabe en una línea, pasa a dos */
+    max-width: calc(100vw - 110px);
+  }
+
+  .dana-legend > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+  }
+
+  .dana-legend-row {
+    margin-top: 0;
+    gap: 4px;
+  }
+
+  .dana-swatch {
+    width: 12px;
+    height: 12px;
+  }
+
+  .dana-card {
+    width: auto;
+    max-width: calc(100vw - 70px);
+    padding: 10px 12px 10px 14px;
+  }
+
+  .dana-card-place {
+    font-size: 19px;
+  }
+}
+
+/* Escala del mapa: la de MapLibre (10 px) apenas se lee */
+.dana-map .maplibregl-ctrl-scale {
+  font-size: 13px;
+}
+
+/* Leyenda de los cauces: un trazo en lugar de un cuadro */
+.dana-line {
+  display: inline-block;
+  width: 20px;
+  border-top: 2px solid currentColor;
+}
+
+/* Cuenca de la celda elegida: el tinte azul del mapa, con su contorno */
+.dana-swatch-basin {
+  background: rgba(8, 81, 156, 0.15);
+  border: 1.5px solid rgba(8, 81, 156, 0.7);
+}
+
+.dana-dark .dana-swatch-basin {
+  background: rgba(158, 202, 225, 0.15);
+  border-color: rgba(158, 202, 225, 0.7);
+}
+
+/* Cauce: azul de agua y una punta de flecha en el sentido del agua, como en el mapa */
+.dana-line-stream {
+  position: relative;
+  border-top: 3px solid #08519C;
+}
+
+.dana-line-stream::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -6px;
+  border-left: 7px solid #08519C;
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+}
+
+.dana-dark .dana-line-stream {
+  border-top-color: #9ECAE1;
+}
+
+.dana-dark .dana-line-stream::after {
+  border-left-color: #9ECAE1;
+}
+
+/* Lo oculto, oculto aunque otra regla le dé display (en el móvil las partes de la leyenda son flex) */
+.dana-legend[hidden],
+.dana-legend [hidden] {
+  display: none !important;
 }

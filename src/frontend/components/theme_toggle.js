@@ -6,6 +6,10 @@
 // el tema se sigue pudiendo cambiar desde el menú de ajustes.
 
 const THEME_KEY = `stActiveTheme-${window.location.pathname}-v2`;
+// Iconos (SVG, iguales en todos los sistemas): la luna lleva al tema oscuro y el sol, al claro
+const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3' +
+  'M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>';
 
 // Tema que se ve ahora: se deduce del fondo de la aplicación (claro u oscuro), como hace Streamlit
 function isDark() {
@@ -27,7 +31,7 @@ export default function ({ parentElement }) {
     parentElement.appendChild(button);
   }
   const dark = isDark();
-  button.textContent = dark ? "☀️ Tema claro" : "🌙 Tema oscuro";
+  button.innerHTML = dark ? SUN : MOON;
   button.title = dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
   button.setAttribute("aria-label", button.title);
 }

@@ -42,6 +42,14 @@ def test_catchment_of_an_outlet():
     assert set(basins.catchment(graph, 8)) == set(range(9))
 
 
+def test_main_stem_goes_up_the_largest_flow_and_ends_at_the_outlet():
+    target = flow_targets(FLOWDIR)
+    graph, count = basins.upstream_graph(target), basins.upstream_pixels(target)
+    # Desde 8 se sube por 7 (recoge 6 píxeles, más que 5) y luego por la columna izquierda (6 recoge más que 4)
+    assert basins.main_stem(graph, count, 8, min_pixels=1) == [0, 3, 6, 7, 8]
+    assert basins.main_stem(graph, count, 8, min_pixels=3) == [6, 7, 8]
+
+
 def test_every_zone_has_a_drain(built_data):
     """Cada celda del recorte tiene desagüe (un cauce con cuenca, el mar o el llano) y, si va a un cauce, la cuenca que
     le corresponde existe."""

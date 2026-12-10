@@ -9,12 +9,10 @@ def test_risk_map_has_one_row_per_zone(built_data):
     assert risk_map["observed"].notna().all()
 
 
-def test_area_outline_has_one_line_per_comarca(built_data):
-    from src.config import PILOT_COMARCAS
-
+def test_area_outline_is_one_polygon(built_data):
     outline = services.get_area_outline()
-    assert {feature["properties"]["comarca"] for feature in outline["features"]} == set(PILOT_COMARCAS)
-    assert all(feature["geometry"]["type"].endswith("LineString") for feature in outline["features"])
+    assert len(outline["features"]) == 1
+    assert outline["features"][0]["geometry"]["type"].endswith("Polygon")
 
 
 def test_find_zone_inside_and_outside_pilot(built_data):

@@ -17,6 +17,26 @@ const MAX_ADDRESSES = 8;
 const TYPE_LABELS = { callejero: "Calle", portal: "Dirección", carretera: "Carretera", poblacion: "Población",
   Municipio: "Municipio", toponimo: "Lugar", ngbe: "Lugar" };
 
+// CartoCiudad devuelve las calles en mayúsculas ("CALLE PRIMERO DE MAYO, Paiporta"): se pasan a mayúscula inicial,
+// con las partículas en minúscula ("Calle Primero de Mayo, Paiporta"). Lo que no está entero en mayúsculas (el
+// municipio), los números y los números romanos ("Pío XII") se dejan como están; "L'HORTA" queda "l'Horta"
+const MINOR_WORDS = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "en", "a", "al", "les", "els", "dels", "i"]);
+const ROMAN = /^(XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+
+function prettify(text) {
+  let first = true;
+  return text.replace(/[\p{L}\p{N}'’]+/gu, (word) => {
+    const isFirst = first;
+    first = false;
+    if (word !== word.toUpperCase() || !/\p{Lu}/u.test(word) || ROMAN.test(word)) return word;
+    const lower = word.toLowerCase();
+    const capital = (w) => w[0].toUpperCase() + w.slice(1);
+    const elided = lower.match(/^([ld])['’](.+)$/);
+    if (elided) return `${isFirst ? elided[1].toUpperCase() : elided[1]}'${capital(elided[2])}`;
+    return !isFirst && MINOR_WORDS.has(lower) ? lower : capital(lower);
+  });
+}
+
 const normalize = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 function matchPlaces(places, query) {
@@ -36,7 +56,7 @@ async function fetchAddresses(query, postalCodes, signal) {
   if (!response.ok) throw new Error(`CartoCiudad ${response.status}`);
   return (await response.json())
     .filter((c) => c.type !== "Municipio") // los municipios ya salen de la lista propia
-    .map((c) => ({ label: c.address, detail: TYPE_LABELS[c.type] ?? "Lugar", lat: c.lat, lon: c.lng, kind: "address",
+    .map((c) => ({ label: prettify(c.address), detail: TYPE_LABELS[c.type] ?? "Lugar", lat: c.lat, lon: c.lng, kind: "address",
       candidate: c }));
 }
 

@@ -249,9 +249,9 @@ def flow_targets(flowdir: np.ndarray) -> np.ndarray:
 
 
 def path_ends(target: np.ndarray, drain: np.ndarray) -> np.ndarray:
-    """Píxel en que acaba el agua de cada píxel (índice plano): el primer píxel de desagüe (drain, plano) de su camino o,
-    si no llega a ninguno, el punto sin salida en que se detiene. Se resuelve saltando de destino en destino: cada paso
-    duplica la distancia recorrida, así que bastan unas decenas de pasos para todo el MDT."""
+    """Píxel en que acaba el agua de cada píxel (índice plano): el primer píxel de desagüe (drain, plano) de su camino
+    o, si no llega a ninguno, el punto sin salida en que se detiene. Se resuelve saltando de destino en destino: cada
+    paso duplica la distancia recorrida, así que bastan unas decenas de pasos para todo el MDT."""
     end = target.copy()
     end[drain] = np.nonzero(drain)[0]
     while not np.array_equal(jumped := end[end], end):
