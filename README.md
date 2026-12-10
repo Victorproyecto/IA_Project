@@ -1,53 +1,61 @@
 # INUNDAI
 
-**INUNDAI** (inundación + IA; en las entregas de las fases 0 a 2, "DANA Predictor"). Mapa de susceptibilidad a
-inundación en València, L'Horta Sud y L'Horta Oest, aprendido de la DANA de 2024, con datos reales de fuentes oficiales.
+Mapa de susceptibilidad a inundación de València, L'Horta Sud y L'Horta Oest, aprendido de la DANA de 2024 con datos
+de fuentes oficiales.
 
-> Prototipo académico informativo. No sustituye los avisos de las autoridades.
+> Prototipo académico. No sustituye los avisos de las autoridades.
 
-**Aplicación en línea:** [iaproject-fbhncgzyk47ce3xhak4z7k.streamlit.app](https://iaproject-fbhncgzyk47ce3xhak4z7k.streamlit.app/)
-(Streamlit Community Cloud; si lleva tiempo sin visitas, tarda un poco en despertar).
+La aplicación está publicada en
+[iaproject-fbhncgzyk47ce3xhak4z7k.streamlit.app](https://iaproject-fbhncgzyk47ce3xhak4z7k.streamlit.app/). Si lleva
+un tiempo sin visitas, tarda un poco en arrancar.
 
-Alcance, lo que no hace y criterios de aceptación de la v1.0.0: [docs/ALCANCE.md](docs/ALCANCE.md).
+Qué cubre esta versión, qué no hace y con qué criterios se acepta: [docs/ALCANCE.md](docs/ALCANCE.md).
 
 ## Qué hace
 
-Para cada celda de 100 m de los 22 municipios del área piloto calcula la probabilidad de que se inunde en un episodio
-como la DANA del 29-10-2024 y la clasifica como **Bajo, Medio o Alto**. Usa 9 variables del terreno: altitud,
-pendiente, % de suelo sellado, distancia al cauce principal, altura sobre el cauce (HAND) y 4 tipos de geología
-(IGME). Aprende de las zonas que se inundaron en la DANA según Copernicus EMS (satélite) y la huella oficial de la GVA.
-Los mapas oficiales de peligrosidad (PATRICOVA y SNCZI) no son variables: son la referencia con la que se compara.
+El área se divide en celdas de 100 x 100 m (41.401 en los 22 municipios). Para cada una, el modelo calcula la
+probabilidad de que se inunde en un episodio como la DANA del 29 de octubre de 2024 y la clasifica en riesgo bajo,
+medio o alto.
 
-Es un mapa fijo de susceptibilidad aprendido de un solo episodio, no una predicción en tiempo real: no usa la lluvia y
-no generaliza a otra cuenca (ver [Modelo](#modelo) y [docs/ALCANCE.md](docs/ALCANCE.md)).
+El modelo usa 9 variables del terreno: altitud, pendiente, suelo sellado, distancia al cauce principal, altura sobre el
+cauce y 4 tipos de geología. Aprende de lo que se inundó ese día según Copernicus EMS y la huella oficial de la GVA. Los
+mapas oficiales de peligrosidad (PATRICOVA y SNCZI) no entran en el modelo, se usan para compararlo.
+
+Es un mapa fijo aprendido de un solo episodio. No usa la lluvia, no avisa en tiempo real y no sirve fuera de esta zona.
 
 ## Cómo se usa
 
-- **Mapa.** Busca una calle, un barrio o un municipio, o pulsa en el mapa. La tarjeta de la celda dice su nivel de
-  riesgo, si se inundó en la DANA y adónde va su agua; "Ficha técnica" abre las cifras: probabilidad, posición frente
-  al resto del área, terreno, mapas oficiales y de dónde viene el agua.
-- **Capas.** Riesgo estimado, lo que se inundó en la DANA de 2024 y las cuencas: el cauce de cada una con flechas en el
-  sentido del agua y, con una celda elegida, su cuenca resaltada.
-- **¿Y la lluvia?** Por qué el mapa no la usa y dónde consultar los avisos oficiales (AEMET, SAIH del Júcar, 112).
-- **Por municipio.** El reparto de las celdas de cada municipio (o distrito de València) entre los tres niveles y lo
-  que se inundó en la DANA. Al pulsar un municipio, el mapa lo encuadra. Debajo, la tabla de todas las celdas y su CSV.
-- **Modelo y datos.** Qué tal acierta, frente a los mapas oficiales dentro y fuera del área, sus limitaciones, qué
-  variables pesan más, las fuentes con su licencia y, plegados, los detalles técnicos.
-- Tema claro u oscuro con el botón de la cabecera. Funciona también en el móvil.
+En la pestaña **Mapa** se busca una calle, un barrio o un municipio, o se pulsa directamente en el mapa. La tarjeta de
+la celda indica su nivel de riesgo, si se inundó en la DANA y hacia qué cauce va su agua. El botón "Ficha técnica" abre
+las cifras de la celda.
+
+En el panel de capas se pueden activar lo que se inundó en la DANA y las cuencas, que muestran por dónde baja el agua
+de cada cauce. El botón "¿Y la lluvia?" explica por qué el mapa no la usa y enlaza a los avisos de AEMET, a los caudales
+del SAIH del Júcar y al 112.
+
+La pestaña **Por municipio** muestra qué parte de las celdas de cada municipio tiene riesgo alto, medio o bajo, y cuánto
+se inundó. Al pulsar un municipio, el mapa se centra en él. Debajo está la tabla con todas las celdas, que se puede
+descargar en CSV.
+
+La pestaña **Modelo y datos** explica cuánto acierta el modelo, cómo se compara con los mapas oficiales, sus
+limitaciones y las fuentes de datos.
+
+La aplicación tiene tema claro y oscuro y se puede usar en el móvil.
 
 ## Requisitos
 
-- Python 3.12 (o Docker)
-- Unos 5 GB libres: el zip de los datos originales ocupa 2,0 GB y descomprimido 2,2 GB
-- Conexión a internet en el navegador, porque el mapa de fondo (OpenStreetMap), la librería del mapa (MapLibre) y
-  las sugerencias de direcciones (CartoCiudad) se cargan desde la red
-- Los datos originales, que no van en git: un zip en
-  [Google Drive](https://drive.google.com/file/d/176-uFyjY6HrutmeO81buOrQoFvy12swU/view) que el arranque descarga y
-  descomprime solo en `data/raw/` (detalle en [docs/DATOS.md](docs/DATOS.md))
+- Python 3.12 o Docker.
+- Unos 5 GB libres. El zip con los datos originales ocupa 2,0 GB y descomprimido 2,2 GB.
+- Conexión a internet en el navegador, para el mapa de fondo de OpenStreetMap, la librería MapLibre y el buscador de
+  CartoCiudad.
 
-No hace falta ninguna variable de entorno. `.env.example` solo documenta `DATA_DIR`, opcional.
+Los datos originales no están en git. Están en un zip en
+[Google Drive](https://drive.google.com/file/d/176-uFyjY6HrutmeO81buOrQoFvy12swU/view) que el arranque descarga solo.
+Las fuentes y licencias están en [docs/DATOS.md](docs/DATOS.md).
 
-## Arranque con un solo comando
+No hace falta configurar variables de entorno. `.env.example` solo documenta `DATA_DIR`, que es opcional.
+
+## Arranque
 
 ```bash
 git clone https://github.com/Victorproyecto/IA_Project.git
@@ -55,121 +63,117 @@ cd IA_Project
 docker compose up                 # http://localhost:8501
 ```
 
-La primera vez hace todo lo que falta y luego abre la aplicación: descarga el zip de los datos de Google Drive
-(2,0 GB) en `data/raw.zip` y lo descomprime, prepara los datos y las cuencas (`ingest`), construye las celdas (`run`) y
-entrena (`train`). Las siguientes veces se salta lo que ya está y arranca directamente la aplicación. Para repetir un
-paso, se borra su carpeta de salida (por ejemplo, `data/procesados`). Los tiempos de una ejecución completa están en
-[docs/evidencias/](docs/evidencias/).
+La primera vez descarga el zip en `data/raw.zip`, lo descomprime, prepara los datos y las cuencas (`ingest`),
+construye las celdas (`run`), entrena el modelo (`train`) y abre la aplicación. Sin contar la descarga, tarda unos 10 minutos. Las siguientes
+veces arranca directamente. Para repetir un paso hay que borrar su carpeta de salida, por ejemplo `data/procesados`.
 
-Si la descarga de Google Drive falla (Drive limita las descargas grandes), se descarga el zip a mano desde el enlace de
-arriba, se deja en `data/raw.zip` y se vuelve a lanzar.
+Google Drive a veces limita las descargas grandes. Si falla, se puede bajar el zip a mano desde el enlace de arriba,
+dejarlo en `data/raw.zip` y volver a lanzar el comando.
 
-Sin Docker, el mismo arranque con Python:
+Sin Docker:
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
 pip install -r environment/requirements.txt
 python -m src.launch              # http://localhost:8501
 ```
 
-### Solo la aplicación, sin los datos originales
+### Solo la aplicación
 
-`app_data/` (4 MB, en git) es una copia ligera de los resultados: lo que la aplicación lee para mostrarse. Si no hay
-`data/procesados`, la aplicación la usa sola, sin descargar nada:
+En `app_data/` hay una copia de los resultados (4 MB) con lo que necesita la aplicación. Si no existe
+`data/procesados`, la aplicación usa esa copia y no hace falta descargar nada:
 
 ```bash
 pip install -r environment/requirements.txt
 streamlit run src/frontend/app.py
 ```
 
-Así se despliega en Streamlit Community Cloud, que no ejecuta el pipeline.
+Así funciona la versión publicada en Streamlit Community Cloud, que no ejecuta el pipeline.
 
 ### Paso a paso
 
 ```bash
-python -m src.pipeline.ingest           # 1. data/raw -> data/preparados: fuentes, altura sobre el cauce y cuencas
-python -m src.pipeline.run              # 2. data/preparados -> data/procesados (celdas, variables, etiquetas)
-python -m src.pipeline.train            # 3. entrena, valida y predice -> data/modelos y data/procesados
-python -m src.pipeline.compare_basins   # 4. (opcional) compara las cuencas con las oficiales del MITECO
-streamlit run src/frontend/app.py       # 5. aplicación en http://localhost:8501
+python -m src.pipeline.ingest           # data/raw -> data/preparados
+python -m src.pipeline.run              # data/preparados -> data/procesados
+python -m src.pipeline.train            # entrena el modelo y guarda las predicciones
+python -m src.pipeline.compare_basins   # opcional: compara las cuencas con las del MITECO
+streamlit run src/frontend/app.py       # http://localhost:8501
 
-python -m pytest                        # tests (~1 min)
+python -m pytest                        # tests, alrededor de 1 minuto
 ```
 
-Con Docker, los mismos pasos sueltos: `docker compose run --rm ingest` (también `pipeline`, `train` y `test`).
+Con Docker cada paso se lanza por separado con `docker compose run --rm ingest`, y lo mismo con `pipeline`, `train` y
+`test`.
 
 ## Tests
 
-- **Con los datos preparados** (en local): el pipeline y un entrenamiento rápido sobre un recorte pequeño del área, y
-  la aplicación con esos resultados. Comprueban que el proceso funciona y que los datos son coherentes.
-- **Criterios de aceptación** (`tests/test_aceptacion.py`): la ficha del modelo final y la aplicación arrancando con
-  `app_data/`. Como `app_data/` está en git, corren también en la integración continua de GitHub, que no tiene los
-  datos originales.
-- Registro de una ejecución completa de la receta, con sus resultados: [docs/evidencias/](docs/evidencias/).
+Hay 46 tests. Muchos necesitan los datos preparados: ejecutan el pipeline y un entrenamiento rápido sobre un trozo
+pequeño del área y comprueban que los resultados son coherentes.
+
+Los de `tests/test_aceptacion.py` comprueban los criterios de aceptación con la copia de `app_data/`. Como esa copia
+está en git, también se ejecutan en GitHub Actions, que no tiene los datos originales.
+
+En [docs/evidencias/](docs/evidencias/) está el registro de una ejecución completa con sus resultados.
 
 ## Arquitectura
 
-Diagrama completo: [docs/arquitectura.png](docs/arquitectura.png).
-
 ```
-data/raw -ingest-> data/preparados -run-> data/procesados -train-> data/modelos + predicciones
-(Google Drive; nada de data/ va en git)                                   |
-                                   frontend (Streamlit) <-- backend (services.py)
-                                   (sin data/: app_data/, copia ligera en git)
+data/raw -ingest-> data/preparados -run-> data/procesados -train-> data/modelos
+                                                    |
+                         backend (services.py) -> frontend (Streamlit)
 ```
 
-- **Pipeline** (por lotes): prepara los datos, calcula las cuencas, construye las celdas y entrena. Escribe Parquet y
-  GeoParquet.
-- **Backend**: única puerta de acceso a los resultados del pipeline.
-- **Frontend**: Streamlit, con cuatro componentes JavaScript propios: el mapa de celdas (MapLibre GL JS), el buscador
-  con sugerencias (CartoCiudad, del IGN), la tabla por municipio y el botón de tema. Solo lee los resultados a través
-  del backend.
+El pipeline se ejecuta por lotes y guarda los resultados en Parquet. El backend es lo único que lee esos ficheros, y el
+frontend le pide los datos a él. El frontend está hecho con Streamlit y cuatro componentes propios en JavaScript: el
+mapa (MapLibre GL JS), el buscador (CartoCiudad), la tabla por municipio y el botón de tema.
+
+El diagrama completo está en [docs/arquitectura.png](docs/arquitectura.png).
 
 ## Estructura
 
 ```
 src/
-|-- config.py              # rutas, ficheros, áreas (en metros), parámetros del pipeline y criterios de éxito
-|-- launch.py              # arranque con un solo comando: lo que falte del pipeline y la aplicación
+|-- config.py              # rutas, áreas y parámetros
+|-- launch.py              # arranque con un solo comando
 |-- pipeline/
-|   |-- ingest.py          # data/raw -> data/preparados: recorta y unifica las fuentes; altura sobre el cauce
-|   |-- basins.py          # cuencas vertientes y cauce de cada una: de dónde viene el agua (contexto, no variable)
-|   |-- compare_basins.py  # compara las cuencas con las oficiales del MITECO
-|   |-- grid.py            # cuadrícula de celdas de 100 m y pendiente
-|   |-- sources.py         # lleva cada fuente de data/preparados a la celda
-|   |-- features.py        # variables derivadas (PATRICOVA invertido, unidad territorial)
-|   |-- blocks.py          # bloques espaciales de 1 km y grupos de validación
-|   |-- checks.py          # comprobaciones de datos antes de escribir
-|   |-- run.py             # orquesta la preparación: zonas, etiquetas, tabla de entrenamiento y prueba externa
-|   |-- evaluation.py      # métricas, umbrales Bajo/Medio/Alto y comprobación con calados de campo
-|   |-- train.py           # validación por bloques, selección, referencias oficiales, prueba externa y ficha
+|   |-- ingest.py          # prepara las fuentes originales
+|   |-- basins.py          # cuencas y cauces
+|   |-- compare_basins.py  # comparación con las cuencas del MITECO
+|   |-- grid.py            # cuadrícula de 100 m y pendiente
+|   |-- sources.py         # lleva cada fuente a las celdas
+|   |-- features.py        # variables derivadas
+|   |-- blocks.py          # bloques de 1 km para la validación
+|   |-- checks.py          # comprobaciones antes de guardar
+|   |-- run.py             # celdas, etiquetas y tabla de entrenamiento
+|   |-- evaluation.py      # métricas y umbrales de los niveles
+|   |-- train.py           # entrenamiento, validación y ficha del modelo
 |   `-- predict.py         # predicción por celda
 |-- backend/
-|   `-- services.py        # lectura de resultados para el frontend (también la cuadrícula del mapa)
+|   `-- services.py        # lectura de resultados para el frontend
 `-- frontend/
     |-- app.py             # aplicación Streamlit
-    |-- styles.css         # estilos de la aplicación
+    |-- styles.css         # estilos
     |-- assets/            # logo
-    `-- components/        # componentes JavaScript: mapa, buscador, tabla por municipio y botón de tema
-app_data/                  # copia ligera de los resultados (4 MB): la app arranca con ella sin data/
-tests/                     # pytest: unitarios, datos, modelo, cuencas, backend, frontend y aceptación
-environment/               # requirements.txt, Dockerfile, entrypoint.sh
-compose.yaml               # docker compose up: arranque con un solo comando
+    `-- components/        # mapa, buscador, tabla por municipio y botón de tema
+app_data/                  # copia de los resultados para arrancar sin data/
+tests/
+environment/               # requirements.txt, Dockerfile y entrypoint.sh
+compose.yaml
 docs/
-|-- ALCANCE.md             # alcance de la v1.0.0, límites y criterios de aceptación
-|-- DATOS.md               # estructura de data/, fuentes, licencias y qué hace la ingesta
-|-- evidencias/            # registro de una ejecución completa de la receta y sus resultados
+|-- ALCANCE.md             # alcance, límites y criterios de aceptación
+|-- DATOS.md               # fuentes, licencias y qué hace la ingesta
+|-- evidencias/            # registro de una ejecución completa
 |-- ENTREGA_NF3.md         # documento de la entrega NF3
-|-- MEJORAS_MODELO_NF3.md  # cambios del modelo respecto a la versión de prueba de NF3
-|-- arquitectura.png       # diagrama de la arquitectura final (fuente: arquitectura.html)
+|-- MEJORAS_MODELO_NF3.md  # cambios del modelo en NF3
+|-- arquitectura.png       # diagrama de la arquitectura
 |-- modelo_datos.png       # modelo de datos
-|-- capturas/              # capturas de la aplicación y del terminal
-`-- entregas/              # PDF entregados (fases 0 a 3)
-data/                      # no se versiona
-|-- raw/                   # originales (zip en Google Drive)
-|-- preparados/            # se genera con ingest; lo que lee el pipeline
-|-- procesados/            # se genera con run y train
-`-- modelos/               # se genera con train
+|-- capturas/              # capturas de la aplicación
+`-- entregas/              # documentos entregados en cada fase
+data/                      # no está en git
+|-- raw/                   # datos originales
+|-- preparados/            # salida de ingest
+|-- procesados/            # salida de run y train
+`-- modelos/               # modelo entrenado y su ficha
 ```
 
 ## Datos
@@ -178,53 +182,44 @@ data/                      # no se versiona
 |---|---|---|
 | `mdt_altitud.tif` | IGN / CNIG, PNOA MDT05 | CC BY 4.0 |
 | `impermeabilidad_suelo.tif` | Copernicus Land, Imperviousness Density 2024 | Copernicus data policy |
-| `zonas_inundadas_dana2024.gpkg` | Copernicus EMS (EMSR773) + huella oficial de la DANA (GVA / ICV) | Copernicus data policy; GVA: CC BY 4.0 |
-| `calados_campo_dana2024.gpkg` | GVA / ICV, calado medido en campo (no se usa para entrenar) | CC BY 4.0 |
-| `cauces_principales.gpkg` | IGN, Hidrografía de España (INSPIRE HY) | CC BY 4.0 |
-| `altura_sobre_cauce.tif` | Calculada en la ingesta con el MDT y los cauces (HAND) | La de sus fuentes (CC BY 4.0) |
-| `cuencas_vertientes.gpkg`, `cauces_cuencas.gpkg`, `desague_cuencas.tif` | Calculadas en la ingesta con el MDT05, Copernicus DEM GLO-30 y los cauces del IGN | La de sus fuentes |
-| `geologia_igme.gpkg` | IGME, GEODE 50 | Licencia de uso del IGME (libre, con cita) |
+| `zonas_inundadas_dana2024.gpkg` | Copernicus EMS (EMSR773) y huella oficial de la DANA (GVA / ICV) | Copernicus data policy; GVA: CC BY 4.0 |
+| `calados_campo_dana2024.gpkg` | GVA / ICV, calados medidos en campo | CC BY 4.0 |
+| `cauces_principales.gpkg` | IGN, Hidrografía de España | CC BY 4.0 |
+| `altura_sobre_cauce.tif` | Calculada con el MDT y los cauces | La de sus fuentes |
+| `cuencas_vertientes.gpkg`, `cauces_cuencas.gpkg`, `desague_cuencas.tif` | Calculadas con el MDT05, Copernicus DEM GLO-30 y los cauces del IGN | La de sus fuentes |
+| `geologia_igme.gpkg` | IGME, GEODE 50 | Licencia de uso del IGME |
 | `suelo_no_urbano_clc2018.gpkg` | Copernicus Land, Corine Land Cover 2018 | Copernicus data policy |
 | `municipios.gpkg` | IGN / CNIG, límites municipales | CC BY 4.0 |
-| `barrios_valencia.gpkg` | Ayuntamiento de València, datos abiertos | CC BY 4.0 |
-| `patricova_peligrosidad.gpkg` | GVA, PATRICOVA (solo referencia) | CC BY |
-| `snczi_zona_inundable_t500.gpkg` | MITECO, SNCZI T=500 años (solo referencia) | Libre, citando a MITECO |
+| `barrios_valencia.gpkg` | Ayuntamiento de València | CC BY 4.0 |
+| `patricova_peligrosidad.gpkg` | GVA, PATRICOVA (solo para comparar) | CC BY |
+| `snczi_zona_inundable_t500.gpkg` | MITECO, SNCZI de 500 años (solo para comparar) | Libre, citando a MITECO |
 
-Las cuencas oficiales del MITECO (subcuencas de ríos completos según Pfafstetter) solo se usan para comparar las
-nuestras y se leen directamente de `data/raw/`. Detalle de cada fuente, cómo descargarla y qué hace la ingesta:
+Las cuencas oficiales del MITECO solo se usan para comparar las nuestras. Toda la información de cada fuente está en
 [docs/DATOS.md](docs/DATOS.md).
 
 ## Modelo
 
-- Una fila por celda: 41.401 celdas de 100 m, 9.765 inundadas en la DANA (24 %). Se excluyen el mar, los arrozales
-  y el agua permanente (Corine Land Cover).
-- Regresión logística y Random Forest, calibrados y con pesos de clase. Se elige el de mayor F1 entre los que alcanzan
-  Recall >= 0,80.
-- Validación cruzada en 5 grupos de bloques espaciales de 1 km: cada celda se predice con un modelo que no ha visto su
-  zona.
-- Resultado: Random Forest `0.4.0-rf`, Recall 0,80, **F1 0,72** (objetivo de la Fase 1: 0,70; marcarlo todo daría
-  0,38), ROC-AUC 0,92. Los mapas oficiales tal cual: PATRICOVA F1 0,46 y SNCZI T=500 F1 0,65. El objetivo de F1 se
-  alcanza con poco margen al añadir la altura sobre el cauce (sin ella, 0,687) y no se mantiene con bloques de 3 km
-  (0,63 con y sin ella): detalle en [docs/MEJORAS_MODELO_NF3.md](docs/MEJORAS_MODELO_NF3.md), apartado 2.5.
-- Calados medidos en campo (>= 0,3 m): el 83 % cae en celdas Medio o Alto, frente al 67 % dentro del SNCZI y el 34 %
-  dentro de PATRICOVA. No es una validación independiente: la huella de la GVA, parte de la etiqueta, cubre casi
-  todos esos puntos.
-- **Prueba externa en la Ribera** (otra cuenca, que el modelo nunca ve): ROC-AUC 0,59. El modelo no generaliza fuera
-  del área en la que aprende; allí los mapas oficiales funcionan mucho mejor.
-- **Cuencas** (contexto, no variable): salen del relieve. Comparadas con las oficiales del MITECO, el 84 % de las
-  celdas está en una cuenca que cae al menos un 80 % dentro de la oficial, y la de la rambla del Poyo coincide en un
-  95 % (IoU). Detalle en [docs/ALCANCE.md](docs/ALCANCE.md).
-- Ficha completa en `data/modelos/model_card.json` (y su copia en `app_data/`) y en la pestaña *Modelo y datos* de la
-  aplicación. Cambios respecto a la versión de prueba de NF3: [docs/MEJORAS_MODELO_NF3.md](docs/MEJORAS_MODELO_NF3.md).
+Se entrenan una regresión logística y un Random Forest y se elige el de mejor F1 entre los que llegan a un recall de
+0,80. La validación se hace por bloques de 1 km: cada celda se predice con un modelo que no ha visto su zona.
 
-## Contribuir
+El elegido es el Random Forest `0.4.0-rf`, con recall 0,80, F1 0,72 y ROC-AUC 0,92. El objetivo de la Fase 1 era un F1
+de 0,70. Como referencia, marcar todas las celdas como inundadas daría un F1 de 0,38, y los mapas oficiales sacan 0,46
+(PATRICOVA) y 0,65 (SNCZI).
 
-Cada integrante sube su parte en su propia rama, otro miembro del equipo la revisa y se integra en `develop`; de ahí
-pasa a `main`. La versión entregada en cada fase se marca con un tag (NF3: `nf3-entrega`; NF4: `v1.0.0`).
+Hay que tener en cuenta varias cosas:
+
+- Con bloques de 3 km el F1 baja a 0,63 ([docs/MEJORAS_MODELO_NF3.md](docs/MEJORAS_MODELO_NF3.md)).
+- En la Ribera, una cuenca que el modelo no ha visto, el ROC-AUC es 0,59. Ahí funcionan mejor los mapas oficiales.
+- De los puntos donde se midió más de 0,3 m de agua, el 83 % cae en celdas de riesgo medio o alto. No es una prueba
+  independiente, porque la huella de la GVA ya incluye casi todos esos puntos.
+- Las cuencas se calculan con el relieve y no forman parte del modelo. Comparadas con las del MITECO, la del Poyo
+  coincide en un 95 %.
+
+La ficha completa del modelo está en `app_data/modelos/model_card.json` y en la pestaña "Modelo y datos".
 
 ## Equipo
 
-Grupo 10, Proyecto Final de Big Data e IA
+Grupo 10, Proyecto Final de Big Data e IA.
 
 | Nombre | Rol |
 |---|---|
@@ -232,3 +227,6 @@ Grupo 10, Proyecto Final de Big Data e IA
 | Jaume Palau | ML |
 | Víctor Martínez | Platform |
 | Rafael Chambilla | BI |
+
+Cada integrante trabaja en su rama y los cambios se revisan antes de pasar a `main`. Cada entrega tiene su tag:
+`nf3-entrega` y `v1.0.0`.

@@ -7,7 +7,7 @@ documentación. Alcance y criterios de aceptación: [docs/ALCANCE.md](docs/ALCAN
 
 ### Añadido
 
-- **Nombre y marca:** el proyecto pasa a llamarse INUNDAI (antes "DANA Predictor"), con logo propio.
+- **Nombre y marca:** el proyecto pasa de llamarse DANA Predictor a INUNDAI, con logo propio.
 - **Arranque con un solo comando:** `docker compose up` o `python -m src.launch`. Descarga los datos de Google Drive si
   faltan, ejecuta solo los pasos que no están hechos y abre la aplicación.
 - **De dónde viene el agua:** cuenca de cada celda y recorrido del cauce principal de cada cuenca, calculados con el
