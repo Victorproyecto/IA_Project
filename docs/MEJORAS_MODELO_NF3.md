@@ -44,14 +44,14 @@ después de comprobar que sin ella el modelo se quedaba en 0,687 (apartado 2.5).
 | Reparación de la huella de la GVA | Llega con geometría inválida (superficie negativa). Se repara y se comprueba que mide lo que declara la GVA (42.550 ha) | `ingest.py`, `tests/test_data.py` |
 | Exclusión del agua permanente y los arrozales (Corine Land Cover 2018) | No son suelo urbano, el satélite no distingue esa agua de la inundación y son aciertos fáciles que inflan las métricas (lago de la Albufera, cauces, arrozales) | `ingest.py`, `sources.py`, `run.py` |
 | PATRICOVA y SNCZI solo como referencia, no como variables | El modelo aprende del terreno y se compara con los mapas oficiales; si los usara como variable, repetiría parte de su información (con PATRICOVA como variable el F1 sube de 0,722 a 0,732) | `config.py`, `train.py` |
-| Prueba externa en la Ribera (Magro y Xúquer: Algemesí, l'Alcúdia, Carlet, Guadassuar…) | Otra cuenca que también se inundó en la DANA y que el modelo nunca ve: mide si generaliza | `run.py`, `train.py` |
+| Prueba externa en la Ribera (Magro y Xúquer: Algemesí, l'Alcúdia, Carlet, Guadassuar...) | Otra cuenca que también se inundó en la DANA y que el modelo nunca ve: mide si generaliza | `run.py`, `train.py` |
 
 ### 2.2 Entrenamiento y validación
 
 | Cambio | Para qué | Ficheros |
 |---|---|---|
-| Regla de selección explícita: entre los modelos con Recall ≥ 0,80, el de mayor F1 (desempate por PR-AUC) | Criterio trazable. Candidatos: regresión logística y Random Forest, calibrados y con pesos de clase | `train.py` |
-| Niveles por recall: *Medio* es el umbral más alto que mantiene Recall ≥ 0,80 y *Alto*, el más alto con Recall ≥ 0,50 | Los niveles no dependen de cuántas celdas se inundaron: Medio + Alto encuentran el 80 % de lo inundado y Alto concentra la mitad, la de mayor probabilidad | `evaluation.py`, `config.py` |
+| Regla de selección explícita: entre los modelos con Recall >= 0,80, el de mayor F1 (desempate por PR-AUC) | Criterio trazable. Candidatos: regresión logística y Random Forest, calibrados y con pesos de clase | `train.py` |
+| Niveles por recall: *Medio* es el umbral más alto que mantiene Recall >= 0,80 y *Alto*, el más alto con Recall >= 0,50 | Los niveles no dependen de cuántas celdas se inundaron: Medio + Alto encuentran el 80 % de lo inundado y Alto concentra la mitad, la de mayor probabilidad | `evaluation.py`, `config.py` |
 | Referencia trivial (F1 de marcarlo todo como inundado) | El F1 hay que leerlo frente a esa cifra (0,38) | `train.py` |
 | Comparación con PATRICOVA y el SNCZI (T=500) tal cual, y prueba con PATRICOVA como variable | Ver cuánto añade el modelo a los mapas oficiales y cuánto añadiría usarlos | `train.py` |
 | Importancia por permutación (caída de PR-AUC al desordenar cada variable) | Mismo criterio para los dos modelos | `train.py` |
@@ -66,7 +66,7 @@ ordenador).
 
 | Cambio | Resultado | Ficheros |
 |---|---|---|
-| Mapa de celdas con JavaScript (MapLibre GL JS, componente propio de Streamlit). Python envía un byte por celda (~130 KB) y el navegador dibuja un cuadrado exacto por celda y resuelve el clic | Carga hasta ver el mapa: 1,39 s → 0,70 s. Clic hasta ver la ficha: 0,56 s → 0,09 s. Datos al cargar: 7,3 → 3,4 MB. Los bordes son nítidos a cualquier zoom (antes, una imagen con escalones de hasta 5 m) | `services.py`, `app.py`, `components/` |
+| Mapa de celdas con JavaScript (MapLibre GL JS, componente propio de Streamlit). Python envía un byte por celda (~130 KB) y el navegador dibuja un cuadrado exacto por celda y resuelve el clic | Carga hasta ver el mapa: 1,39 s -> 0,70 s. Clic hasta ver la ficha: 0,56 s -> 0,09 s. Datos al cargar: 7,3 -> 3,4 MB. Los bordes son nítidos a cualquier zoom (antes, una imagen con escalones de hasta 5 m) | `services.py`, `app.py`, `components/` |
 | Buscador con sugerencias: municipios, distritos y barrios del área al instante y, a partir de 3 letras, calles y direcciones de CartoCiudad (IGN), limitadas a los códigos postales del área | Ya no hace falta escribir la dirección exacta; sustituye a Nominatim, cuyas normas no permiten el autocompletado | `components/place_search.js`, `config.py` |
 | Ficha de celda explicada: posición relativa ("más que el X % de las celdas"), qué significa cada nivel, cauce más cercano y su distancia, fuente de lo observado (Copernicus EMS y/o GVA) | | `services.py`, `app.py` |
 | Tabla con municipio, percentil y distancia al cauce; resumen por distrito o municipio | La tabla pesa 3,2 MB en lugar de 5,9 (los textos repetidos van como categorías) | `app.py` |
@@ -79,8 +79,8 @@ ordenador).
 
 | Cambio | Motivo | Ficheros |
 |---|---|---|
-| Suelo sellado regenerado desde la descarga de Copernicus | El ráster usado en las pruebas anteriores estaba desplazado unos 1,4 km respecto al original (correlación 0,33 con el original; 0,97 al compensar el desplazamiento). Corregido, el área tiene 41.401 celdas en lugar de 39.770 (entran las de la costa: El Saler, Pinedo…) y las métricas apenas cambian (F1 0,690 → 0,687) | `ingest.py` |
-| Datos fuera del repositorio y estructura `raw / preparados / procesados / modelos` | Los originales ocupan 1,7 GB y GitHub no admite ficheros de más de 100 MB: están en Google Drive y el resto se genera con `ingest`, `run` y `train`. El MDT preparado va en centímetros enteros (146 MB → 47 MB) sin pérdida por encima de 1 cm | `.gitignore`, `config.py`, `docs/DATOS.md` |
+| Suelo sellado regenerado desde la descarga de Copernicus | El ráster usado en las pruebas anteriores estaba desplazado unos 1,4 km respecto al original (correlación 0,33 con el original; 0,97 al compensar el desplazamiento). Corregido, el área tiene 41.401 celdas en lugar de 39.770 (entran las de la costa: El Saler, Pinedo...) y las métricas apenas cambian (F1 0,690 -> 0,687) | `ingest.py` |
+| Datos fuera del repositorio y estructura `raw / preparados / procesados / modelos` | Los originales ocupan 1,7 GB y GitHub no admite ficheros de más de 100 MB: están en Google Drive y el resto se genera con `ingest`, `run` y `train`. El MDT preparado va en centímetros enteros (146 MB -> 47 MB) sin pérdida por encima de 1 cm | `.gitignore`, `config.py`, `docs/DATOS.md` |
 | Tests en 35 s en lugar de más de 5 min | Usan datos reales sobre un recorte de 6 x 6 km, entrenan un bosque de 10 árboles y comparten una única preparación. En la CI, sin datos, se saltan los que los necesitan | `tests/conftest.py`, `train.py` |
 | Tests en Windows: si no se puede crear el enlace simbólico a `data/preparados`, se crea una unión de directorio | Los tests fallaban en Windows antes de ejecutarse | `tests/conftest.py` |
 | Constantes con nombre en lugar de números sueltos | Cada parámetro tiene nombre y explicación en un solo sitio | `config.py` y `src/` |
@@ -94,7 +94,7 @@ del terreno, no ajustar el modelo. La altura sobre el cauce se eligió por crite
 estándar de los mapas de susceptibilidad) y se probó en dos versiones:
 
 1. **Aproximación en línea recta** (altitud de la celda menos el fondo del cauce principal más cercano en línea recta):
-   F1 0,750. Se descarta porque el 11,6 % de las celdas salía con altura negativa (hasta −123 m): el cauce más cercano
+   F1 0,750. Se descarta porque el 11,6 % de las celdas salía con altura negativa (hasta -123 m): el cauce más cercano
    en línea recta no es al que drena la celda (por ejemplo, un barranco de montaña cerca de una celda del llano).
    Antes de calcular la segunda versión se decidió que, por ser el método correcto, sustituiría a esta aunque diera
    menos.
@@ -109,8 +109,8 @@ celdas vecinas, y se miró la Ribera:
 
 | Validación | Sin altura sobre el cauce | Con altura sobre el cauce |
 |---|---|---|
-| Bloques de 1 km (el método del proyecto) | F1 0,687 · ROC-AUC 0,902 · PR-AUC 0,685 | **F1 0,722** · ROC-AUC 0,920 · PR-AUC 0,749 |
-| Bloques de 3 km | F1 0,636 · ROC-AUC 0,873 · PR-AUC 0,628 | F1 0,634 · ROC-AUC 0,860 · PR-AUC 0,656 |
+| Bloques de 1 km (el método del proyecto) | F1 0,687, ROC-AUC 0,902, PR-AUC 0,685 | **F1 0,722**, ROC-AUC 0,920, PR-AUC 0,749 |
+| Bloques de 3 km | F1 0,636, ROC-AUC 0,873, PR-AUC 0,628 | F1 0,634, ROC-AUC 0,860, PR-AUC 0,656 |
 | La Ribera (otra cuenca) | ROC-AUC 0,505 | ROC-AUC 0,592 |
 
 - Con el método de validación del proyecto (bloques de 1 km, fijado antes de esta prueba) la variable mejora todas las
@@ -139,7 +139,7 @@ Todas las cifras salen de `data/modelos/model_card.json` (modelo `0.4.0-rf`, eje
 | PATRICOVA tal cual (cualquier nivel = riesgo) | 0,375 | 0,458 | 0,588 | 0,651 | 0,409 |
 | Marcarlo todo como inundado | 1,00 | 0,382 | 0,236 | 0,500 | - |
 
-- El modelo **cumple los dos criterios de la Fase 1**: Recall ≥ 0,80 y F1 ≥ 0,70 (0,722, con poco margen). Supera a
+- El modelo **cumple los dos criterios de la Fase 1**: Recall >= 0,80 y F1 >= 0,70 (0,722, con poco margen). Supera a
   la regresión logística, al SNCZI y a PATRICOVA.
 - **El F1 hay que leerlo frente a 0,38**, que es lo que daría marcarlo todo: la mejora real es de +0,34. El ROC-AUC
   (0,92) no depende de cuántas celdas se inundaron y va de 0,91 a 0,94 según el grupo de bloques.
@@ -178,7 +178,7 @@ Consecuencias:
 
 | | Modelo (celdas Medio o Alto, en validación) | SNCZI T=500 | PATRICOVA |
 |---|---|---|---|
-| Puntos con ≥ 0,3 m de agua medida (3.192 puntos en 1.409 celdas) | **83 %** | 67 % | 34 % |
+| Puntos con >= 0,3 m de agua medida (3.192 puntos en 1.409 celdas) | **83 %** | 67 % | 34 % |
 
 No es una validación independiente: la huella de la GVA, que forma parte de la etiqueta, cubre casi todos estos
 puntos. Lo que sí muestra es que **dos de cada tres puntos donde se midió agua quedaban fuera de PATRICOVA**. Con la
@@ -204,7 +204,7 @@ sellado, que recogían parte de la misma información.
 
 ### 3.5 Niveles y falsos negativos
 
-Umbrales fijados en validación: **Medio ≥ 0,348** (Medio + Alto encuentran el 80 % de lo inundado) y **Alto ≥ 0,531**
+Umbrales fijados en validación: **Medio >= 0,348** (Medio + Alto encuentran el 80 % de lo inundado) y **Alto >= 0,531**
 (concentra el 50 %). El mapa tiene 29.471 celdas en Bajo, 4.749 en Medio y 7.181 en Alto.
 
 Las zonas con más celdas inundadas no detectadas en validación son Alfafar (61 %, 201 de 328), Picassent (47 %, 155
@@ -221,7 +221,7 @@ inundados y que el terreno por sí solo no distingue. La lista completa está en
 | Gradient Boosting como tercer candidato | Empata con Random Forest | No aporta y añade complejidad |
 | Solo Copernicus como etiqueta | Cascos urbanos de L'Horta Sud en nivel Bajo | Ver 2.1: el satélite no ve el agua entre edificios |
 | PATRICOVA como variable del modelo | F1 0,732 (+0,010) | Se deja como referencia con la que comparar, no como variable |
-| Altura sobre el cauce en línea recta (cauce más cercano, sin seguir el flujo) | F1 0,750 | El 11,6 % de las celdas salía con altura negativa (hasta −123 m). Se sustituye por el HAND siguiendo el flujo (apartado 2.5) |
+| Altura sobre el cauce en línea recta (cauce más cercano, sin seguir el flujo) | F1 0,750 | El 11,6 % de las celdas salía con altura negativa (hasta -123 m). Se sustituye por el HAND siguiendo el flujo (apartado 2.5) |
 | SNCZI para T=100 años | - | Se deja solo T=500, el más comparable a un episodio extremo como la DANA |
 | Generalización entre València y L'Horta Sud | El modelo no superaba a PATRICOVA | Con el área ampliada a las dos comarcas, ya no hay dos zonas separables; la Ribera es una prueba externa real |
 | Mapa que cambia de barrios a celdas según el zoom | Las celdas de nivel Bajo desaparecían al acercarse | Se deja solo el mapa de celdas |
@@ -241,7 +241,7 @@ inundados y que el terreno por sí solo no distingue. La lista completa está en
 ## 7. Cómo reproducirlo
 
 ```bash
-python -m src.pipeline.ingest   # data/raw → data/preparados (huella de la GVA reparada y altura sobre el cauce), ~3 min
+python -m src.pipeline.ingest   # data/raw -> data/preparados (huella de la GVA reparada y altura sobre el cauce), ~3 min
 python -m src.pipeline.run      # celdas de 100 m, variables y etiqueta (~20 min)
 python -m src.pipeline.train    # validación, prueba externa, ficha del modelo y predicciones (~1 min)
 streamlit run src/frontend/app.py

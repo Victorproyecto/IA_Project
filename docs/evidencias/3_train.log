@@ -1,0 +1,13 @@
+### 3_train (2026-12-10 20:03:33)
+ Container ia_project-test-run-3126b31247fa Creating 
+ Container ia_project-test-run-3126b31247fa Created 
+2026-12-10 19:03:35,150 train 41401 celdas en 5 grupos de bloques
+2026-12-10 19:03:38,543 train logistic_regression validación: {'recall': 0.8, 'f1': 0.6022, 'precision': 0.4828, 'roc_auc': 0.8443, 'pr_auc': 0.5756, 'confusion_matrix': {'tn': 23268, 'fp': 8368, 'fn': 1953, 'tp': 7812}}
+2026-12-10 19:03:53,001 train random_forest validación: {'recall': 0.8, 'f1': 0.722, 'precision': 0.6578, 'roc_auc': 0.9203, 'pr_auc': 0.7486, 'confusion_matrix': {'tn': 27572, 'fp': 4064, 'fn': 1953, 'tp': 7812}}
+2026-12-10 19:04:23,086 train modelo elegido 0.4.0-rf, validación {'recall': 0.8, 'f1': 0.722, 'precision': 0.6578, 'roc_auc': 0.9203, 'pr_auc': 0.7486, 'confusion_matrix': {'tn': 27572, 'fp': 4064, 'fn': 1953, 'tp': 7812}} (F1 de marcarlo todo: 0.382)
+2026-12-10 19:04:23,086 train mapas oficiales tal cual: {'PATRICOVA': {'f1': 0.4579, 'roc_auc': 0.6506}, 'SNCZI T=500': {'f1': 0.6464, 'roc_auc': 0.756}}
+2026-12-10 19:04:23,086 train con PATRICOVA como variable: {'f1': 0.7317, 'roc_auc': 0.9298}
+2026-12-10 19:04:23,086 train prueba externa (la Ribera): modelo {'f1': 0.066, 'roc_auc': 0.5919} | {'PATRICOVA': {'f1': 0.8139, 'roc_auc': 0.8002}, 'SNCZI T=500': {'f1': 0.8421, 'roc_auc': 0.776}}
+2026-12-10 19:04:23,086 train comprobación con calados de campo: {'min_depth_m': 0.3, 'points': 3192, 'cells_with_points': 1409, 'model_detected_pct': 82.5, 'references_detected_pct': {'PATRICOVA': 34.0, 'SNCZI T=500': 66.9}}
+2026-12-10 19:04:23,088 train predicciones: 41401 celdas, niveles {'Bajo': 29471, 'Alto': 7181, 'Medio': 4749}
+### fin: código 0, 50 s

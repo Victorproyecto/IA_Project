@@ -82,12 +82,12 @@ SOURCES = {
     "geology": SourceInfo(
         "IGME", "Mapa Geológico de España continuo 1:50.000 (GEODE 50): unidades cuaternarias",
         "https://mapas.igme.es/gis/rest/services/Cartografia_Geologica/IGME_Geode_50/MapServer",
-        "Licencia de uso del IGME (Ley 37/2007): libre, también comercial, citando «© CN IGME»",
+        "Licencia de uso del IGME (Ley 37/2007): libre, también comercial, citando '© CN IGME'",
     ),
     "snczi": SourceInfo(
         "MITECO (SNCZI)", "Zonas inundables T=500 años (solo referencia)",
         "https://www.miteco.gob.es/es/cartografia-y-sig/ide/descargas/agua/zi-lamina.html",
-        "Uso libre y gratuito citando «© Ministerio para la Transición Ecológica y el Reto Demográfico»",
+        "Uso libre y gratuito citando '© Ministerio para la Transición Ecológica y el Reto Demográfico'",
     ),
 }
 

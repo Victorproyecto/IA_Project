@@ -90,7 +90,7 @@ def es(value: float, decimals: int = 0) -> str:
 
 
 def pct(share: float, decimals: int = 0) -> str:
-    """Fracción (0-1) como porcentaje en español: 0,236 -> «24 %»."""
+    """Fracción (0-1) como porcentaje en español: 0,236 -> '24 %'."""
     return f"{es(100 * share, decimals)} %"
 
 
@@ -167,7 +167,7 @@ def main() -> None:
     with theme_col:
         components.theme_toggle(key="tema")
     st.markdown(
-        "<div class='inundai-sub'>Riesgo de inundación en celdas de 100 × 100 m de València, L'Horta Sud y L'Horta "
+        "<div class='inundai-sub'>Riesgo de inundación en celdas de 100 x 100 m de València, L'Horta Sud y L'Horta "
         "Oest, aprendido de lo que se inundó el 29 de octubre de 2024. Prototipo académico.</div>",
         unsafe_allow_html=True,
     )
@@ -349,9 +349,9 @@ def union_bounds(a: list[float], b: list[float]) -> list[float]:
     return [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
 
 
-# Por debajo de esta superficie (km²), la que drena al punto del cauce al que llega la celda no se da: el cauce se
+# Por debajo de esta superficie (km2), la que drena al punto del cauce al que llega la celda no se da: el cauce se
 # dibuja sobre el terreno a 25 m y el agua de algunas celdas lo toca por un píxel de su orilla, que apenas recoge agua
-# (saldría "0 km²" en la rambla del Poyo, que allí recoge más de 300)
+# (saldría "0 km2" en la rambla del Poyo, que allí recoge más de 300)
 MIN_DRAIN_KM2 = 1
 # En el llano, solo se dice que el desbordamiento del cauce más cercano puede llegar a la celda si está a menos de esto
 # (km): más lejos, el terreno de en medio decide y no se puede afirmar
@@ -368,7 +368,7 @@ def water_origin(row: pd.Series) -> None:
     in_basin = row["drain_kind"] == "cauce"
     if in_basin and row["drain_area_km2"] >= MIN_DRAIN_KM2:
         text = (f"Según el relieve, el agua de esta celda va a parar a **{name}**, que en ese punto recoge la lluvia "
-                f"de **{es(row['drain_area_km2'])} km²**.")
+                f"de **{es(row['drain_area_km2'])} km2**.")
     elif in_basin:
         text = f"Según el relieve, el agua de esta celda va a parar a **{name}**."
     else:
@@ -380,7 +380,7 @@ def water_origin(row: pd.Series) -> None:
                 f"principal más cercano es **{name}**, a {es(row['dist_channel_km'] * M_PER_KM)} m{reach}.")
     if row["basin_complete"]:
         towns = " y ".join(row["basin_towns"].rsplit(", ", 1))
-        text += f" Su cuenca mide **{es(row['basin_area_km2'])} km²** y empieza en {towns}."
+        text += f" Su cuenca mide **{es(row['basin_area_km2'])} km2** y empieza en {towns}."
     else:
         text += " Su cuenca es mayor que todo el terreno estudiado: no se puede medir entera."
     nearest = CHANNEL_GROUPS.get(row["channel_name"], row["channel_name"])
@@ -656,7 +656,7 @@ def zones_table() -> None:
     first = table.sort_values(["pct_Alto", "pct_Medio"], ascending=False).iloc[0]
     example = ", ".join(f"{first[f'pct_{level}']} % {LEVEL_COLOR_ZONES[level]}" for level in BAR_LEVELS)
     st.markdown(
-        "**Riesgo por municipio** (y por distrito dentro de València). Cada celda de 100 × 100 m del mapa tiene un "
+        "**Riesgo por municipio** (y por distrito dentro de València). Cada celda de 100 x 100 m del mapa tiene un "
         "color: la barra muestra qué parte de las celdas de cada municipio es **roja** (riesgo alto), **naranja** "
         f"(medio) o **azul** (bajo), y entre las tres suman el 100 %. Por ejemplo, {first['zona']} tiene "
         f"{es(first['zonas'])} celdas: {example}. Pasa el ratón por la barra para ver el detalle y **pulsa un "
@@ -672,7 +672,7 @@ def zones_table() -> None:
         for _, row in table.sort_values(columns, ascending=ascending).iterrows()
     )
     header = "".join(f"<th class='{kind}'><span>{title}</span></th>" for title, kind in (
-        ("Distrito o municipio", ""), ("Celdas de 100 × 100 m", "num"),
+        ("Distrito o municipio", ""), ("Celdas de 100 x 100 m", "num"),
         ("Reparto de sus celdas: alto, medio y bajo", "bar-cell"), ("Inundado en la DANA", "num")))
     theme = " inundai-dark" if dark_theme() else ""
     with st.container(height=520, border=False):
@@ -680,7 +680,7 @@ def zones_table() -> None:
             html=f"<table class='inundai-areas{theme}'><thead><tr>{header}</tr></thead><tbody>{rows}</tbody></table>",
             key="tabla_municipios", on_pick=on_district)
     cells, csv = table_and_csv()
-    with st.expander(f"Todas las celdas de 100 × 100 m ({es(len(cells))}), con sus datos del terreno"):
+    with st.expander(f"Todas las celdas de 100 x 100 m ({es(len(cells))}), con sus datos del terreno"):
         st.dataframe(cells, hide_index=True, width="stretch", column_config=TABLE_FORMATS)
         st.download_button("Descargar CSV", csv, file_name="riesgo_celdas.csv")
 
@@ -771,7 +771,7 @@ def model_metrics(card: dict) -> None:
 
 def target_delta(met: bool, target: float) -> dict:
     """Argumentos de st.metric que indican, sin flecha, si se cumple el objetivo de la Fase 1 (verde) o no (rojo)."""
-    return {"delta": f"{'cumple' if met else 'no cumple'} el objetivo (≥ {es(target, 2)})",
+    return {"delta": f"{'cumple' if met else 'no cumple'} el objetivo (mínimo {es(target, 2)})",
             "delta_color": "green" if met else "red", "delta_arrow": "off"}
 
 
@@ -928,7 +928,7 @@ def field_depths(card: dict) -> None:
     field = card["field_check"]
     st.markdown("**Comprobación con calados medidos en campo** (GVA: IVE, SGRT, UPV)")
     f1, f2, f3, f4 = st.columns(4)
-    f1.metric(f"Puntos con ≥ {es(field['min_depth_m'], 1)} m de agua", es(field["points"]),
+    f1.metric(f"Puntos con {es(field['min_depth_m'], 1)} m de agua o más", es(field["points"]),
               help=f"En {es(field['cells_with_points'])} celdas")
     f2.metric("En celdas Medio o Alto del modelo", f"{es(field['model_detected_pct'])} %")
     f3.metric("Dentro de PATRICOVA", f"{es(field['references_detected_pct']['PATRICOVA'])} %")
@@ -962,9 +962,9 @@ def technical_details(card: dict) -> None:
     st.dataframe(misses, hide_index=True, width="stretch")
 
     st.markdown(
-        f"**Umbrales (fijados en validación):** Medio ≥ {es(card['thresholds']['medio'], 2)} (Medio + Alto encuentran "
-        f"el {pct(TARGET_RECALL)} de lo inundado). Alto ≥ {es(card['thresholds']['alto'], 2)} (concentra el "
-        f"{pct(ALTO_RECALL)} de lo inundado, la parte de mayor probabilidad)"
+        f"**Umbrales (fijados en validación):** Medio desde {es(card['thresholds']['medio'], 2)} (Medio + Alto "
+        f"encuentran el {pct(TARGET_RECALL)} de lo inundado). Alto desde {es(card['thresholds']['alto'], 2)} "
+        f"(concentra el {pct(ALTO_RECALL)} de lo inundado, la parte de mayor probabilidad)"
     )
 
 main()

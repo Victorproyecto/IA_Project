@@ -1,0 +1,7 @@
+commit cb7055b 4 cambios sin commitear, 2026-12-10 19:55:08
+1_ingest 0 151
+2_run 0 354
+3_train 0 50
+4_compare_basins 0 3
+5_pytest 0 59
+fin 2026-12-10 20:05:25

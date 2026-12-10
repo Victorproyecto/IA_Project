@@ -2,8 +2,8 @@
 
 Hace solo los pasos que falten y abre la aplicación:
 1. Datos originales: si no hay data/raw, descarga el zip de Google Drive (data/raw.zip) y lo descomprime.
-2. data/raw → data/preparados (ingest), si falta algún fichero preparado.
-3. data/preparados → data/procesados (run), si faltan las celdas o la tabla de entrenamiento.
+2. data/raw -> data/preparados (ingest), si falta algún fichero preparado.
+3. data/preparados -> data/procesados (run), si faltan las celdas o la tabla de entrenamiento.
 4. Entrenamiento y predicciones (train), si faltan la ficha del modelo o las predicciones.
 5. Aplicación Streamlit en http://localhost:8501.
 
@@ -23,7 +23,7 @@ from src.config import (
 
 log = logging.getLogger("launch")
 
-# Zip de los datos originales (1,7 GB) en Google Drive: contiene la carpeta raw/
+# Zip de los datos originales (2,0 GB) en Google Drive: contiene la carpeta raw/
 DRIVE_FILE_ID = "176-uFyjY6HrutmeO81buOrQoFvy12swU"
 DRIVE_URL = f"https://drive.google.com/file/d/{DRIVE_FILE_ID}/view"
 ZIP_FILE = DATA_DIR / "raw.zip"
@@ -38,7 +38,7 @@ def raw_data() -> None:
     if not ZIP_FILE.exists():
         import gdown
 
-        log.info("descargando los datos originales de Google Drive (1,7 GB) en %s", ZIP_FILE)
+        log.info("descargando los datos originales de Google Drive (2,0 GB) en %s", ZIP_FILE)
         if not gdown.download(id=DRIVE_FILE_ID, output=str(ZIP_FILE)):
             sys.exit(f"No se han podido descargar los datos. Descarga el zip a mano de {DRIVE_URL}, déjalo en "
                      f"{ZIP_FILE} y vuelve a lanzar el arranque.")

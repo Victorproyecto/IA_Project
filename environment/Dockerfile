@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir -r environment/requirements.txt
 COPY pytest.ini .
 COPY .streamlit/ .streamlit/
 COPY src/ src/
+# Copia ligera de los resultados: la app arranca con ella si no hay data/ (y los tests de aceptación la usan)
+COPY app_data/ app_data/
 COPY tests/ tests/
 COPY environment/entrypoint.sh /entrypoint.sh
 # Sin USER: el entrypoint arranca como root y pasa enseguida al usuario dueño de data/ (nunca ejecuta nada como root)

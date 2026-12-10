@@ -27,7 +27,7 @@
 
 const MAPLIBRE_URL = "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl";
 const LEVELS = ["Bajo", "Medio", "Alto"];
-// En tema oscuro se invierte el brillo del mapa de OpenStreetMap y se gira el tono 180° para que el agua siga siendo
+// En tema oscuro se invierte el brillo del mapa de OpenStreetMap y se gira el tono 180º para que el agua siga siendo
 // azul y la vegetación verde: un mapa de fondo oscuro sin depender de otro proveedor de teselas
 const DARK_RASTER = { "raster-brightness-min": 1, "raster-brightness-max": 0, "raster-hue-rotate": 180,
   "raster-saturation": -0.3, "raster-contrast": -0.1 };

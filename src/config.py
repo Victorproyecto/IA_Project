@@ -81,7 +81,7 @@ PILOT_MUNICIPALITIES = [municipality for members in PILOT_COMARCAS.values() for 
 # solo se definen aquí, en metros: lo que necesita grados (geocodificación, recortes) se calcula a partir de ellas.
 PILOT_EXTENT = (705000, 4351000, 735500, 4383500)
 # Prueba externa: la Ribera (Magro y Xúquer: Algemesí, l'Alcúdia, Carlet, Guadassuar...), otra cuenca. El modelo nunca
-# la ve: solo se predice para medir si generaliza. Llega hasta el límite del MDT descargado (39,16° N)
+# la ve: solo se predice para medir si generaliza. Llega hasta el límite del MDT descargado (39,16º N)
 EXTERNAL_TEST_EXTENT = (714000, 4338500, 741000, 4352000)
 # 100 m: mismo rendimiento que 250 m con mucho más detalle; a 50 m el modelo empeora (docs/MEJORAS_MODELO_NF3.md)
 CELL_SIZE_M = 100
@@ -125,8 +125,8 @@ EXCLUDED_CHANNEL_NAMES = ["Antiguo Cauce del Rio Túria"]
 
 # Cuencas vertientes. La lluvia que desborda los barrancos del área piloto cae en su cuenca alta, fuera del área: en la
 # DANA de 2024, en Chiva, Cheste o Turís (772 mm en 24 h en Turís, AEMET). Rectángulo en ETRS89 / UTM 30N que contiene
-# esas cuencas enteras (~1,0 a 0,18° O, 39,17 a 39,67° N); terreno a BASIN_RES_M, de sobra para cuencas de cientos de
-# km². El MDT05 descargado llega hasta ~0,86° O; al oeste se completa con Copernicus DEM GLO-30
+# esas cuencas enteras (~1,0 a 0,18º O, 39,17 a 39,67º N); terreno a BASIN_RES_M, de sobra para cuencas de cientos de
+# km2. El MDT05 descargado llega hasta ~0,86º O; al oeste se completa con Copernicus DEM GLO-30
 BASINS_EXTENT = (672500, 4337500, 743000, 4394500)
 BASIN_RES_M = 25
 # El IGN da varios nombres a un mismo río según el tramo: se agrupan bajo un nombre para el usuario (cauce -> río). La

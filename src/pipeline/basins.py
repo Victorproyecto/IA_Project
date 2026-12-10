@@ -18,7 +18,7 @@ el mapa, no una variable del modelo.
    la cabecera. Se guarda de la cabecera a la salida, en el sentido en que baja el agua.
 
 Salida: data/preparados/cuencas_vertientes.gpkg, cauces_cuencas.gpkg (paso 5) y desague_cuencas.tif (recortado al
-área piloto; banda 1: cuenca del desagüe, 0 si no llega a un cauce con nombre y -1 si va al mar; banda 2: km² que
+área piloto; banda 1: cuenca del desagüe, 0 si no llega a un cauce con nombre y -1 si va al mar; banda 2: km2 que
 drenan al desagüe). Con data/procesados/zones.parquet ya generado, escribe además zone_basins.parquet (una fila por
 celda).
 """
@@ -214,7 +214,7 @@ def build() -> None:
         log.info("cuenca %d %s: %.1f km2%s; cabecera: %s", b.id, b.cauce, b.area_km2, "" if b.completa
                  else " (no cabe entera en el terreno)", b.municipios_cabecera)
 
-    # Por píxel del área piloto: cuenca de su desagüe y km² que drenan a él
+    # Por píxel del área piloto: cuenca de su desagüe y km2 que drenan a él
     code = np.full(pilot.size, NO_CHANNEL, dtype="float32")
     code[to_channel] = pd.Series(channel_id[pilot_end[to_channel]]).map(basin_of_channel).to_numpy()
     code[sea[pilot_end] & ~to_channel] = SEA
@@ -227,7 +227,7 @@ def build() -> None:
 
 
 def assign(zones: gpd.GeoDataFrame) -> pd.DataFrame:
-    """Cuenca del desagüe de cada celda (basin_id: id de cuencas_vertientes, 0 sin cauce con nombre, -1 mar) y km² que
+    """Cuenca del desagüe de cada celda (basin_id: id de cuencas_vertientes, 0 sin cauce con nombre, -1 mar) y km2 que
     drenan a ese desagüe, en el centro de la celda."""
     centers = zones.geometry.centroid
     with rasterio.open(DRAINAGE_FILE) as src:

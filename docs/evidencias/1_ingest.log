@@ -1,0 +1,132 @@
+### 1_ingest (2026-12-10 19:55:08)
+ Container ia_project-test-run-0bf2024d2072 Creating 
+ Container ia_project-test-run-0bf2024d2072 Created 
+2026-12-10 18:56:21,196 ingest build_mdt hecho
+2026-12-10 18:56:21,375 ingest build_imperviousness hecho
+2026-12-10 18:56:22,000 pyogrio._io Created 337 records
+2026-12-10 18:56:22,056 ingest build_patricova hecho
+2026-12-10 18:56:22,147 pyogrio._io Created 88 records
+2026-12-10 18:56:22,213 ingest build_neighbourhoods hecho
+2026-12-10 18:56:28,378 pyogrio._io Created 4 records
+2026-12-10 18:56:28,523 ingest build_flood_events hecho
+2026-12-10 18:56:29,532 pyogrio._io Created 82 records
+2026-12-10 18:56:29,600 ingest build_municipalities hecho
+2026-12-10 18:56:30,969 pyogrio._io Created 1,083 records
+2026-12-10 18:56:31,043 ingest build_channels hecho
+2026-12-10 18:56:59,022 ingest build_hand hecho
+2026-12-10 18:56:59,269 pyogrio._io Created 4,249 records
+2026-12-10 18:56:59,357 ingest build_field_depths hecho
+2026-12-10 18:56:59,596 pyogrio._io Created 7 records
+2026-12-10 18:56:59,671 ingest build_non_urban hecho
+2026-12-10 18:57:00,785 pyogrio._io Created 404 records
+2026-12-10 18:57:00,876 ingest build_geology hecho
+2026-12-10 18:57:15,289 pyogrio._io Created 20 records
+2026-12-10 18:57:16,288 ingest build_snczi hecho
+2026-12-10 18:57:16,978 basins terreno (2280, 2820): 18.8 % de Copernicus DEM GLO-30
+2026-12-10 18:57:38,468 pyogrio._io Created 103 records
+2026-12-10 18:57:38,683 pyogrio._io Created 103 records
+2026-12-10 18:57:38,759 basins cuenca 1 río Turia: 780.0 km2 (no cabe entera en el terreno); cabecera: Chera, Gestalgar, Chulilla, Bugarra
+2026-12-10 18:57:38,760 basins cuenca 2 Río Magro: 619.8 km2 (no cabe entera en el terreno); cabecera: Siete Aguas, Buñol, Yátova, Dos Aguas
+2026-12-10 18:57:38,760 basins cuenca 3 Barranc de Pilotes: 585.9 km2 (no cabe entera en el terreno); cabecera: Siete Aguas, Requena, Buñol, Yátova
+2026-12-10 18:57:38,760 basins cuenca 4 Barranc de Sabater: 581.2 km2 (no cabe entera en el terreno); cabecera: Siete Aguas, Requena, Buñol, Yátova
+2026-12-10 18:57:38,760 basins cuenca 5 El Barranquet: 469.3 km2 (no cabe entera en el terreno); cabecera: Siete Aguas, Requena, Buñol, Yátova
+2026-12-10 18:57:38,760 basins cuenca 6 rambla del Poyo: 362.6 km2; cabecera: Buñol, Chiva, Godelleta, Cheste
+2026-12-10 18:57:38,760 basins cuenca 7 Barranco de Olocau o del Carraixet: 148.7 km2 (no cabe entera en el terreno); cabecera: Serra, Nàquera/Náquera, Olocau, Bétera
+2026-12-10 18:57:38,760 basins cuenca 8 Barranc de l'Horteta: 94.9 km2; cabecera: Turís, Montserrat, Chiva, Torrent
+2026-12-10 18:57:38,760 basins cuenca 9 Barranc de Picassent: 83.6 km2; cabecera: Montserrat, Picassent, Torrent, Alcàsser
+2026-12-10 18:57:38,760 basins cuenca 10 Barranc de l'Algóder: 81.3 km2; cabecera: Dos Aguas, Turís, Montroi/Montroy, Llombai
+2026-12-10 18:57:38,760 basins cuenca 11 Arroyo de la Granolera: 70.3 km2; cabecera: Llíria, Benaguasil, la Pobla de Vallbona, l'Eliana
+2026-12-10 18:57:38,760 basins cuenca 12 Barranco del Gallego: 64.5 km2; cabecera: Godelleta, Chiva
+2026-12-10 18:57:38,760 basins cuenca 13 Barranco de Pelos: 60.2 km2; cabecera: Godelleta, Chiva
+2026-12-10 18:57:38,760 basins cuenca 14 Barranco de Cañadafria o del Pozalet: 48.1 km2; cabecera: Vilamarxant, Cheste, Riba-roja de Túria, Loriguilla
+2026-12-10 18:57:38,760 basins cuenca 15 Barranc del Tramusser: 41.9 km2; cabecera: Llombai, Picassent, Benifaió, Almussafes
+2026-12-10 18:57:38,760 basins cuenca 16 Barranc de Teulada: 33.9 km2; cabecera: Cheste, Vilamarxant
+2026-12-10 18:57:38,760 basins cuenca 17 Barranco del Murtal: 31.1 km2; cabecera: Turís, Godelleta
+2026-12-10 18:57:38,760 basins cuenca 18 Barranc de Cabeces: 28.2 km2; cabecera: Godelleta, Montserrat, Turís
+2026-12-10 18:57:38,760 basins cuenca 19 Barranc Fondo: 21.7 km2; cabecera: Llombai, Alfarb, Picassent
+2026-12-10 18:57:38,760 basins cuenca 20 Barranco de la Canaleja o de Sechara: 21.5 km2; cabecera: Chiva, Cheste
+2026-12-10 18:57:38,760 basins cuenca 21 Barranc de Minyerola: 18.9 km2; cabecera: Montserrat, Picassent
+2026-12-10 18:57:38,760 basins cuenca 22 Barranc del Palmar: 18.9 km2; cabecera: Bétera, Godella, València, Montcada/Moncada
+2026-12-10 18:57:38,760 basins cuenca 23 Barranco de la Fuente: 16.4 km2; cabecera: Bétera, San Antonio de Benagéber, Paterna
+2026-12-10 18:57:38,760 basins cuenca 24 Barranc del Realon: 16.1 km2; cabecera: Picassent, Torrent, Alcàsser
+2026-12-10 18:57:38,760 basins cuenca 25 Barranc de Miralles: 14.3 km2; cabecera: Picassent, Torrent, Alcàsser
+2026-12-10 18:57:38,760 basins cuenca 26 Barranco de los Olmos: 13.5 km2; cabecera: Vilamarxant
+2026-12-10 18:57:38,760 basins cuenca 27 Barranc dels Garroferals: 13.2 km2; cabecera: Picassent, Alcàsser
+2026-12-10 18:57:38,760 basins cuenca 28 Barranc d'en Dolça: 12.8 km2; cabecera: Bétera, Paterna
+2026-12-10 18:57:38,760 basins cuenca 29 Barranco de los Giles: 12.7 km2; cabecera: Montserrat, Torrent
+2026-12-10 18:57:38,760 basins cuenca 30 Barranc de les Canyes: 11.4 km2; cabecera: Montserrat, Picassent, Torrent
+2026-12-10 18:57:38,760 basins cuenca 31 Barranco de la Soterraña: 11.2 km2; cabecera: Chiva, Torrent
+2026-12-10 18:57:38,760 basins cuenca 32 Barranc de Don Fèlix: 9.6 km2; cabecera: Montserrat, Picassent
+2026-12-10 18:57:38,760 basins cuenca 33 El Barranc de la Font de l'Om: 9.5 km2; cabecera: Montserrat
+2026-12-10 18:57:38,760 basins cuenca 34 Barranc de la Guatleta: 9.1 km2; cabecera: Llombai, Picassent
+2026-12-10 18:57:38,760 basins cuenca 35 Barranc de la Canyada de l'Alcaldet: 8.3 km2; cabecera: Picassent
+2026-12-10 18:57:38,760 basins cuenca 36 Barranc de l'Algudor: 7.9 km2; cabecera: Picassent, Silla
+2026-12-10 18:57:38,760 basins cuenca 37 Barranc de Porxinos: 7.8 km2; cabecera: Vilamarxant, Riba-roja de Túria
+2026-12-10 18:57:38,760 basins cuenca 38 Barranco de la Pedrera: 7.7 km2; cabecera: Riba-roja de Túria
+2026-12-10 18:57:38,760 basins cuenca 39 Barranco de las Carrasqueras: 7.7 km2; cabecera: Chiva
+2026-12-10 18:57:38,760 basins cuenca 40 Valladar de la Casa dels Flares: 7.1 km2; cabecera: Llombai, Real
+2026-12-10 18:57:38,760 basins cuenca 41 Arroyo de Peñarroya: 7.0 km2; cabecera: Vilamarxant, Riba-roja de Túria, Cheste
+2026-12-10 18:57:38,760 basins cuenca 42 Barranco de Santo Domingo: 6.8 km2; cabecera: Quart de Poblet, Aldaia, Torrent
+2026-12-10 18:57:38,760 basins cuenca 43 Barranc de la Canyada: 6.7 km2; cabecera: Llombai
+2026-12-10 18:57:38,760 basins cuenca 44 Barranc de la Gran Canyada: 6.5 km2; cabecera: Picassent, Torrent
+2026-12-10 18:57:38,760 basins cuenca 45 Barranc de la Belenguera: 6.0 km2; cabecera: Alfarb, Benifaió
+2026-12-10 18:57:38,761 basins cuenca 46 Barranc de l'Agroix: 5.8 km2; cabecera: Montserrat
+2026-12-10 18:57:38,761 basins cuenca 47 Barranc de la Canyada de la Sisca: 5.7 km2; cabecera: Picassent
+2026-12-10 18:57:38,761 basins cuenca 48 Barranc de la Forca: 5.6 km2; cabecera: Alfarb, Benifaió
+2026-12-10 18:57:38,761 basins cuenca 49 Barranc de les Valletes: 5.3 km2; cabecera: Montserrat, Montroi/Montroy
+2026-12-10 18:57:38,761 basins cuenca 50 Barranc del Motarró: 5.1 km2; cabecera: Alfarb, Picassent, Benifaió
+2026-12-10 18:57:38,761 basins cuenca 51 Barranc de Ferrando: 4.5 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 52 Barranc de l'Aigua: 4.5 km2; cabecera: Alginet
+2026-12-10 18:57:38,761 basins cuenca 53 Barranc dels Felipons o dels Aspres: 4.4 km2; cabecera: Llombai, Picassent
+2026-12-10 18:57:38,761 basins cuenca 54 Barranc de l'Arc: 4.2 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 55 Barranc de la Monxolina: 4.1 km2; cabecera: Vilamarxant
+2026-12-10 18:57:38,761 basins cuenca 56 Barranc de Rúbio: 4.1 km2; cabecera: Paterna
+2026-12-10 18:57:38,761 basins cuenca 57 Barranc del Pixador: 4.0 km2; cabecera: Riba-roja de Túria
+2026-12-10 18:57:38,761 basins cuenca 58 Barranc del Castellar: 3.7 km2; cabecera: Montserrat, Llombai
+2026-12-10 18:57:38,761 basins cuenca 59 Barranc de la Creueta: 3.7 km2; cabecera: Llombai, Alfarb
+2026-12-10 18:57:38,761 basins cuenca 60 Barranc del Teular: 2.5 km2; cabecera: Montroi/Montroy, Real
+2026-12-10 18:57:38,761 basins cuenca 61 Barranc del Bonico: 2.5 km2; cabecera: Alfarb
+2026-12-10 18:57:38,761 basins cuenca 62 Barranco del Olivastro: 2.4 km2; cabecera: Torrent, Chiva
+2026-12-10 18:57:38,761 basins cuenca 63 Barranc Travessat: 2.3 km2; cabecera: Paterna
+2026-12-10 18:57:38,761 basins cuenca 64 Barranc de la Cova Fumada: 2.0 km2; cabecera: Llombai, Picassent
+2026-12-10 18:57:38,761 basins cuenca 65 Barranc de l'Aigua Salada: 1.9 km2; cabecera: Montserrat, Picassent
+2026-12-10 18:57:38,761 basins cuenca 66 Barranc de Canyon: 1.9 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 67 Barranc dels Castellars: 1.8 km2; cabecera: Montserrat
+2026-12-10 18:57:38,761 basins cuenca 68 Barranc dels Moros: 1.8 km2; cabecera: Riba-roja de Túria
+2026-12-10 18:57:38,761 basins cuenca 69 Barranc de la Macarena: 1.7 km2; cabecera: Llombai, Real
+2026-12-10 18:57:38,761 basins cuenca 70 Barranc del Tio Traca: 1.7 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 71 Cañada del Murre: 1.6 km2; cabecera: Chiva
+2026-12-10 18:57:38,761 basins cuenca 72 Barranc del Pouet: 1.5 km2; cabecera: Montroi/Montroy
+2026-12-10 18:57:38,761 basins cuenca 73 Barranc de Montanya: 1.4 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 74 Barranc de les Carboneres: 1.4 km2; cabecera: Llombai, Picassent
+2026-12-10 18:57:38,761 basins cuenca 75 Canyada del Teixidor: 1.4 km2; cabecera: Real
+2026-12-10 18:57:38,761 basins cuenca 76 Barranc de Boles: 1.3 km2; cabecera: Llombai, Alfarb
+2026-12-10 18:57:38,761 basins cuenca 77 Barranc de la Font del Gegant: 1.2 km2; cabecera: Montserrat, Picassent
+2026-12-10 18:57:38,761 basins cuenca 78 Barranc de Nebot: 1.1 km2; cabecera: Alfarb, Benifaió
+2026-12-10 18:57:38,761 basins cuenca 79 Barranc de la Saletta: 1.0 km2; cabecera: Quart de Poblet, Aldaia
+2026-12-10 18:57:38,761 basins cuenca 80 Barranc de Pedrafoc: 1.0 km2; cabecera: Montserrat
+2026-12-10 18:57:38,761 basins cuenca 81 Barranc de Sarió: 0.9 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 82 Barranco del Tizon: 0.8 km2; cabecera: Torrent, Chiva
+2026-12-10 18:57:38,761 basins cuenca 83 Barranc de Cona: 0.6 km2; cabecera: Massamagrell
+2026-12-10 18:57:38,761 basins cuenca 84 Barranc de Rútia: 0.6 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 85 Barranc del Panou: 0.6 km2; cabecera: Alfarb
+2026-12-10 18:57:38,761 basins cuenca 86 Barranc de Manuela: 0.5 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 87 Barranc del Cepellar: 0.4 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 88 Barranc de l'Home Mort: 0.4 km2; cabecera: Alfarb
+2026-12-10 18:57:38,761 basins cuenca 89 Barranc de Flor de Lis: 0.3 km2; cabecera: Montserrat, Llombai
+2026-12-10 18:57:38,761 basins cuenca 90 Barranc del Pouet Sec: 0.2 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 91 Barranc dels Aspres: 0.2 km2; cabecera: Llombai
+2026-12-10 18:57:38,761 basins cuenca 92 Barranc de la Romana: 0.2 km2; cabecera: Montserrat, Llombai
+2026-12-10 18:57:38,761 basins cuenca 93 Barranc de la Torre: 0.2 km2; cabecera: Benifaió
+2026-12-10 18:57:38,762 basins cuenca 94 Barranc de Rabot: 0.2 km2; cabecera: Real
+2026-12-10 18:57:38,762 basins cuenca 95 Barranc de Muedra: 0.2 km2; cabecera: Real
+2026-12-10 18:57:38,762 basins cuenca 96 Barranc de l'Alqueria: 0.2 km2; cabecera: Beniparrell
+2026-12-10 18:57:38,762 basins cuenca 97 Barranc d'Aspres: 0.2 km2; cabecera: Llombai, Picassent
+2026-12-10 18:57:38,762 basins cuenca 98 Barranc de la Cova de les Maravelles: 0.2 km2; cabecera: Llombai
+2026-12-10 18:57:38,762 basins cuenca 99 Barranc del Tio Gabino: 0.1 km2; cabecera: Llombai
+2026-12-10 18:57:38,762 basins cuenca 100 Barranc de Mariano: 0.1 km2; cabecera: Real, Llombai
+2026-12-10 18:57:38,762 basins cuenca 101 Barranc d'Asensio: 0.1 km2; cabecera: Real
+2026-12-10 18:57:38,762 basins cuenca 102 Barranc d'Alapont: 0.1 km2; cabecera: Silla, Beniparrell
+2026-12-10 18:57:38,762 basins cuenca 103 Barranc de Malaena: 0.1 km2; cabecera: Llombai
+2026-12-10 18:57:38,863 ingest cuencas vertientes hechas
+### fin: código 0, 151 s

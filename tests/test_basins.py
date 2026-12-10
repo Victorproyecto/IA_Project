@@ -10,9 +10,9 @@ from src.pipeline.ingest import flow_targets, path_ends
 
 # Rejilla de 3 x 3 (índices 0..8, fila a fila). El agua de la columna izquierda y la del centro baja hasta la fila de
 # abajo y va hacia la derecha hasta el píxel 8, la salida; la columna derecha baja directamente a 8.
-#   0 1 2        ↓ ↓ ↓
-#   3 4 5        ↓ ↓ ↓
-#   6 7 8        → → ·
+#   0 1 2        v v v
+#   3 4 5        v v v
+#   6 7 8        -> -> ,
 EAST, SOUTH = 1, 4  # códigos D8 de pysheds
 FLOWDIR = np.array([[SOUTH, SOUTH, SOUTH], [SOUTH, SOUTH, SOUTH], [EAST, EAST, 0]])
 

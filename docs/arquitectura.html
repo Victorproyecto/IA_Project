@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Source Sans Pro", Arial, sans-serif; color: #1f2a36; background: #ffffff; }
+  #lienzo { width: 1500px; padding: 28px 32px 32px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { margin: 0 0 18px; color: #5b6472; font-size: 15px; }
+  .fila { display: flex; gap: 18px; align-items: stretch; }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  .zona { border: 2px solid #c9d1db; border-radius: 12px; padding: 12px 14px 14px; background: #fafbfc; }
+  .zona > .t { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .zona.pipeline { border-color: #2C7BB6; background: #f2f7fb; }
+  .zona.app { border-color: #B2182B; background: #fbf3f4; }
+  .zona.despliegue { border-color: #E66101; background: #fdf6f0; }
+  .zona.ci { border-color: #6A3D9A; background: #f6f2fa; }
+  .caja { background: #fff; border: 1px solid #c9d1db; border-radius: 8px; padding: 8px 10px; font-size: 14px; line-height: 1.35; }
+  .caja b { font-size: 14.5px; }
+  .caja .n { color: #5b6472; font-size: 13px; }
+  .datos { background: #eef1f4; border-style: dashed; }
+  .flecha { align-self: center; font-size: 28px; color: #5b6472; padding: 0 2px; }
+  .abajo { text-align: center; font-size: 26px; color: #5b6472; line-height: 1; margin: 2px 0; }
+  .pasos { display: flex; gap: 8px; align-items: center; }
+  .pasos .caja { flex: 1; }
+  .leyenda { margin-top: 16px; display: flex; gap: 22px; font-size: 13.5px; color: #5b6472; }
+  .leyenda span::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 3px;
+    margin-right: 6px; vertical-align: -2px; border: 2px solid var(--c); }
+</style>
+<div id="lienzo">
+  <h1>INUNDAI v1.0.0: arquitectura final</h1>
+  <p class="sub">Pipeline por lotes en Python, resultados en Parquet y una aplicación Streamlit que los lee a través del backend.</p>
+
+  <div class="fila">
+    <!-- Fuentes y datos originales -->
+    <div class="col" style="width: 250px;">
+      <div class="zona">
+        <div class="t">Fuentes oficiales</div>
+        <div class="caja">IGN / CNIG: MDT05, cauces, municipios</div>
+        <div class="caja" style="margin-top:6px">Copernicus: EMS (DANA), suelo sellado, Corine, DEM GLO-30</div>
+        <div class="caja" style="margin-top:6px">GVA: huella de la DANA, calados, PATRICOVA</div>
+        <div class="caja" style="margin-top:6px">IGME (geología), MITECO (SNCZI, cuencas), Ayto. València</div>
+      </div>
+      <div class="abajo">&#8595;</div>
+      <div class="caja datos"><b>data/raw</b><br><span class="n">zip de 2,0 GB en Google Drive; el arranque lo descarga si falta</span></div>
+    </div>
+
+    <div class="flecha">&#10140;</div>
+
+    <!-- Pipeline -->
+    <div class="zona pipeline" style="width: 560px;">
+      <div class="t">Pipeline por lotes (src/pipeline)</div>
+      <div class="pasos">
+        <div class="caja"><b>ingest</b><br><span class="n">recorta y unifica las fuentes; altura sobre el cauce; cuencas y cauces (basins)</span></div>
+        <div class="flecha" style="font-size:20px">&#10140;</div>
+        <div class="caja"><b>run</b><br><span class="n">41.401 celdas de 100 m, variables, etiquetas y prueba externa</span></div>
+        <div class="flecha" style="font-size:20px">&#10140;</div>
+        <div class="caja"><b>train</b><br><span class="n">validación por bloques, selección, umbrales, ficha y predicciones</span></div>
+      </div>
+      <div class="pasos" style="margin-top:10px">
+        <div class="caja datos"><b>data/preparados</b><br><span class="n">GeoTIFF y GeoPackage</span></div>
+        <div class="caja datos"><b>data/procesados</b><br><span class="n">Parquet y GeoParquet</span></div>
+        <div class="caja datos"><b>data/modelos</b><br><span class="n">modelo .joblib, model_card.json, experiments.jsonl</span></div>
+      </div>
+      <div class="caja" style="margin-top:10px"><b>compare_basins</b> <span class="n">compara las cuencas con las oficiales del MITECO</span></div>
+      <div class="caja" style="margin-top:8px; background:#fff8e6; border-color:#e6c96e"><b>Arranque con un solo comando:</b> <span class="n">docker compose up o python -m src.launch: descarga lo que falta, ejecuta solo los pasos pendientes y abre la aplicación</span></div>
+    </div>
+
+    <div class="flecha">&#10140;</div>
+
+    <!-- Aplicación -->
+    <div class="col" style="flex: 1;">
+      <div class="zona app">
+        <div class="t">Aplicación (un proceso Streamlit)</div>
+        <div class="caja"><b>Backend</b>: src/backend/services.py<br><span class="n">única puerta a los resultados</span></div>
+        <div class="abajo">&#8595;</div>
+        <div class="caja"><b>Frontend</b>: src/frontend/app.py<br><span class="n">pestañas Mapa, Por municipio y Modelo y datos; ficha técnica</span></div>
+        <div class="caja" style="margin-top:6px"><b>Componentes JavaScript</b><br><span class="n">mapa (MapLibre GL JS), buscador (CartoCiudad), tabla por municipio, botón de tema</span></div>
+      </div>
+      <div class="caja datos"><b>app_data/</b> (4 MB, en git)<br><span class="n">copia ligera de los resultados: la app la usa si no hay data/</span></div>
+    </div>
+  </div>
+
+  <div class="fila" style="margin-top: 18px;">
+    <div class="zona despliegue" style="flex: 1.3;">
+      <div class="t">Despliegue</div>
+      <div class="pasos">
+        <div class="caja"><b>Local o servidor</b><br><span class="n">Docker Compose: pipeline completo y app en el puerto 8501</span></div>
+        <div class="caja"><b>Streamlit Community Cloud</b><br><span class="n">desde GitHub, con app_data/; sin pipeline; gratis</span></div>
+        <div class="caja"><b>En el navegador</b><br><span class="n">teselas de OpenStreetMap, MapLibre (CDN) y sugerencias de CartoCiudad</span></div>
+      </div>
+    </div>
+    <div class="zona ci" style="flex: 1;">
+      <div class="t">Calidad y MLOps</div>
+      <div class="pasos">
+        <div class="caja"><b>GitHub Actions</b><br><span class="n">pytest (incluidos los criterios de aceptación con app_data) e imagen Docker</span></div>
+        <div class="caja"><b>Versionado</b><br><span class="n">modelo 0.4.0-rf, ficha y registro de experimentos; registro de una ejecución completa</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="leyenda">
+    <span style="--c:#2C7BB6">Pipeline</span><span style="--c:#B2182B">Aplicación</span>
+    <span style="--c:#E66101">Despliegue</span><span style="--c:#6A3D9A">Calidad</span>
+    <span style="--c:#8a96a3">Datos (cajas discontinuas)</span>
+  </div>
+</div>
+</html>

@@ -1,0 +1,427 @@
+{
+  "model_version": "0.4.0-rf",
+  "chosen_model": "random_forest",
+  "trained_at": "2026-12-10T19:03:56",
+  "target": "Celda inundada en DANA 29-10-2024 (Copernicus EMS EMSR773 + huella oficial de la GVA)",
+  "area": "València, L'Horta Sud y L'Horta Oest (la Ribera solo como prueba externa)",
+  "cell_size_m": 100,
+  "features": [
+    "altitude_avg",
+    "slope_avg",
+    "imperviousness",
+    "dist_channel_km",
+    "height_above_channel_m",
+    "geo_aluvial",
+    "geo_marjal",
+    "geo_abanico",
+    "geo_glacis"
+  ],
+  "feature_importance": {
+    "altitude_avg": 0.2892,
+    "slope_avg": 0.15,
+    "imperviousness": 0.0775,
+    "dist_channel_km": 0.2305,
+    "height_above_channel_m": 0.2654,
+    "geo_aluvial": 0.008,
+    "geo_marjal": 0.1217,
+    "geo_abanico": 0.1652,
+    "geo_glacis": 0.021
+  },
+  "feature_importance_method": "permutación: caída de PR-AUC al desordenar la variable",
+  "thresholds": {
+    "medio": 0.3483,
+    "alto": 0.5308
+  },
+  "validation_method": "validación cruzada en 5 grupos de bloques espaciales de 1000 m; umbrales fijados sobre esas mismas predicciones",
+  "selection_rule": "entre los modelos con Recall >= objetivo, el de mayor F1 (desempate por PR-AUC)",
+  "cells": 41401,
+  "flooded_cells": 9765,
+  "mark_all_f1": 0.382,
+  "models": {
+    "logistic_regression": {
+      "params": {
+        "memory": "None",
+        "steps": "[('standardscaler', StandardScaler()), ('logisticregression', LogisticRegression(class_weight='balanced', max_iter=1000))]",
+        "transform_input": "None",
+        "verbose": "False",
+        "standardscaler": "StandardScaler()",
+        "logisticregression": "LogisticRegression(class_weight='balanced', max_iter=1000)"
+      },
+      "thresholds": {
+        "medio": 0.2532,
+        "alto": 0.4564
+      },
+      "validation": {
+        "recall": 0.8,
+        "f1": 0.6022,
+        "precision": 0.4828,
+        "roc_auc": 0.8443,
+        "pr_auc": 0.5756,
+        "confusion_matrix": {
+          "tn": 23268,
+          "fp": 8368,
+          "fn": 1953,
+          "tp": 7812
+        }
+      },
+      "roc_auc_by_fold": [
+        0.8506,
+        0.8814,
+        0.8257,
+        0.8541,
+        0.8205
+      ]
+    },
+    "random_forest": {
+      "params": {
+        "bootstrap": "True",
+        "ccp_alpha": "0.0",
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": "None",
+        "max_features": "sqrt",
+        "max_leaf_nodes": "None",
+        "max_samples": "None",
+        "min_impurity_decrease": "0.0",
+        "min_samples_leaf": "5",
+        "min_samples_split": "2",
+        "min_weight_fraction_leaf": "0.0",
+        "monotonic_cst": "None",
+        "n_estimators": "300",
+        "n_jobs": "-1",
+        "oob_score": "False",
+        "random_state": "42",
+        "verbose": "0",
+        "warm_start": "False"
+      },
+      "thresholds": {
+        "medio": 0.3483,
+        "alto": 0.5308
+      },
+      "validation": {
+        "recall": 0.8,
+        "f1": 0.722,
+        "precision": 0.6578,
+        "roc_auc": 0.9203,
+        "pr_auc": 0.7486,
+        "confusion_matrix": {
+          "tn": 27572,
+          "fp": 4064,
+          "fn": 1953,
+          "tp": 7812
+        }
+      },
+      "roc_auc_by_fold": [
+        0.9175,
+        0.9373,
+        0.9244,
+        0.9216,
+        0.9139
+      ]
+    }
+  },
+  "baselines": {
+    "PATRICOVA": {
+      "column": "patricova_score",
+      "validation": {
+        "recall": 0.3751,
+        "f1": 0.4579,
+        "precision": 0.5875,
+        "roc_auc": 0.6506,
+        "pr_auc": 0.4089,
+        "confusion_matrix": {
+          "tn": 29064,
+          "fp": 2572,
+          "fn": 6102,
+          "tp": 3663
+        }
+      }
+    },
+    "SNCZI T=500": {
+      "column": "snczi_t500",
+      "validation": {
+        "recall": 0.575,
+        "f1": 0.6464,
+        "precision": 0.7379,
+        "roc_auc": 0.756,
+        "pr_auc": 0.5246,
+        "confusion_matrix": {
+          "tn": 29642,
+          "fp": 1994,
+          "fn": 4150,
+          "tp": 5615
+        }
+      }
+    }
+  },
+  "ablation_with_patricova": {
+    "features": [
+      "altitude_avg",
+      "slope_avg",
+      "imperviousness",
+      "dist_channel_km",
+      "height_above_channel_m",
+      "geo_aluvial",
+      "geo_marjal",
+      "geo_abanico",
+      "geo_glacis",
+      "patricova_score"
+    ],
+    "validation": {
+      "recall": 0.8,
+      "f1": 0.7317,
+      "precision": 0.6741,
+      "roc_auc": 0.9298,
+      "pr_auc": 0.7965,
+      "confusion_matrix": {
+        "tn": 27860,
+        "fp": 3776,
+        "fn": 1953,
+        "tp": 7812
+      }
+    }
+  },
+  "external_test": {
+    "region": "La Ribera",
+    "gap_m": 1000,
+    "test_cells": 20419,
+    "test_flooded_share": 0.632,
+    "mark_all_f1": 0.775,
+    "model": {
+      "recall": 0.0347,
+      "f1": 0.066,
+      "precision": 0.685,
+      "roc_auc": 0.5919,
+      "pr_auc": 0.6942,
+      "confusion_matrix": {
+        "tn": 7299,
+        "fp": 206,
+        "fn": 12466,
+        "tp": 448
+      }
+    },
+    "references": {
+      "PATRICOVA": {
+        "recall": 0.7761,
+        "f1": 0.8139,
+        "precision": 0.8556,
+        "roc_auc": 0.8002,
+        "pr_auc": 0.8384,
+        "confusion_matrix": {
+          "tn": 5813,
+          "fp": 1692,
+          "fn": 2891,
+          "tp": 10023
+        }
+      },
+      "SNCZI T=500": {
+        "recall": 0.8556,
+        "f1": 0.8421,
+        "precision": 0.829,
+        "roc_auc": 0.776,
+        "pr_auc": 0.8006,
+        "confusion_matrix": {
+          "tn": 5226,
+          "fp": 2279,
+          "fn": 1865,
+          "tp": 11049
+        }
+      }
+    }
+  },
+  "field_check": {
+    "min_depth_m": 0.3,
+    "points": 3192,
+    "cells_with_points": 1409,
+    "model_detected_pct": 82.5,
+    "references_detected_pct": {
+      "PATRICOVA": 34.0,
+      "SNCZI T=500": 66.9
+    }
+  },
+  "false_negatives_by_district": [
+    {
+      "district": "Llocnou de la Corona",
+      "flooded_cells": 1,
+      "false_negatives": 1,
+      "fn_rate": 1.0
+    },
+    {
+      "district": "POBLATS MARITIMS",
+      "flooded_cells": 20,
+      "false_negatives": 14,
+      "fn_rate": 0.7
+    },
+    {
+      "district": "Alfafar",
+      "flooded_cells": 328,
+      "false_negatives": 201,
+      "fn_rate": 0.613
+    },
+    {
+      "district": "Picassent",
+      "flooded_cells": 333,
+      "false_negatives": 155,
+      "fn_rate": 0.465
+    },
+    {
+      "district": "Sedaví",
+      "flooded_cells": 158,
+      "false_negatives": 56,
+      "fn_rate": 0.354
+    },
+    {
+      "district": "Manises",
+      "flooded_cells": 144,
+      "false_negatives": 51,
+      "fn_rate": 0.354
+    },
+    {
+      "district": "Torrent",
+      "flooded_cells": 1071,
+      "false_negatives": 271,
+      "fn_rate": 0.253
+    },
+    {
+      "district": "Albal",
+      "flooded_cells": 286,
+      "false_negatives": 69,
+      "fn_rate": 0.241
+    },
+    {
+      "district": "Aldaia",
+      "flooded_cells": 1040,
+      "false_negatives": 218,
+      "fn_rate": 0.21
+    },
+    {
+      "district": "Catarroja",
+      "flooded_cells": 607,
+      "false_negatives": 117,
+      "fn_rate": 0.193
+    },
+    {
+      "district": "Quart de Poblet",
+      "flooded_cells": 1404,
+      "false_negatives": 265,
+      "fn_rate": 0.189
+    },
+    {
+      "district": "Picanya",
+      "flooded_cells": 613,
+      "false_negatives": 110,
+      "fn_rate": 0.179
+    },
+    {
+      "district": "Benetússer",
+      "flooded_cells": 79,
+      "false_negatives": 13,
+      "fn_rate": 0.165
+    },
+    {
+      "district": "POBLATS DEL SUD",
+      "flooded_cells": 1501,
+      "false_negatives": 225,
+      "fn_rate": 0.15
+    },
+    {
+      "district": "Paiporta",
+      "flooded_cells": 393,
+      "false_negatives": 57,
+      "fn_rate": 0.145
+    },
+    {
+      "district": "Beniparrell",
+      "flooded_cells": 360,
+      "false_negatives": 41,
+      "fn_rate": 0.114
+    },
+    {
+      "district": "Alcàsser",
+      "flooded_cells": 187,
+      "false_negatives": 18,
+      "fn_rate": 0.096
+    },
+    {
+      "district": "Alaquàs",
+      "flooded_cells": 159,
+      "false_negatives": 15,
+      "fn_rate": 0.094
+    },
+    {
+      "district": "Xirivella",
+      "flooded_cells": 409,
+      "false_negatives": 36,
+      "fn_rate": 0.088
+    },
+    {
+      "district": "Paterna",
+      "flooded_cells": 93,
+      "false_negatives": 5,
+      "fn_rate": 0.054
+    },
+    {
+      "district": "Silla",
+      "flooded_cells": 238,
+      "false_negatives": 9,
+      "fn_rate": 0.038
+    },
+    {
+      "district": "Mislata",
+      "flooded_cells": 40,
+      "false_negatives": 1,
+      "fn_rate": 0.025
+    },
+    {
+      "district": "Massanassa",
+      "flooded_cells": 249,
+      "false_negatives": 5,
+      "fn_rate": 0.02
+    },
+    {
+      "district": "JESUS",
+      "flooded_cells": 11,
+      "false_negatives": 0,
+      "fn_rate": 0.0
+    },
+    {
+      "district": "PATRAIX",
+      "flooded_cells": 6,
+      "false_negatives": 0,
+      "fn_rate": 0.0
+    },
+    {
+      "district": "QUATRE CARRERES",
+      "flooded_cells": 30,
+      "false_negatives": 0,
+      "fn_rate": 0.0
+    },
+    {
+      "district": "València",
+      "flooded_cells": 5,
+      "false_negatives": 0,
+      "fn_rate": 0.0
+    }
+  ],
+  "success_criteria": {
+    "recall_target": 0.8,
+    "f1_target": 0.7,
+    "validation_recall_ok": true,
+    "validation_f1_ok": true,
+    "candidate_beats_baseline": true,
+    "beats_references": true
+  },
+  "data_sources": [
+    "CNIG/IGN",
+    "Copernicus Land",
+    "PATRICOVA (GVA)",
+    "Ayuntamiento de Valencia",
+    "Copernicus EMS y GVA",
+    "IGN/CNIG",
+    "IGN",
+    "GVA / Institut Cartogràfic Valencià",
+    "Copernicus Land (EEA)",
+    "IGME",
+    "MITECO (SNCZI)"
+  ]
+}

@@ -82,7 +82,7 @@ streamlit run src/frontend/app.py      # http://localhost:8501
 python -m pytest
 ```
 
-**Orden de arranque:** ingest → run → train → app. Cada paso lee lo que escribe el anterior. Con Docker, los mismos
+**Orden de arranque:** ingest -> run -> train -> app. Cada paso lee lo que escribe el anterior. Con Docker, los mismos
 pasos están en el README.
 
 ## 4. Evidencias funcionales
@@ -90,7 +90,7 @@ pasos están en el README.
 Capturas de la aplicación en local (http://localhost:8501) y de la terminal, con el código de esta versión. Las de
 terminal muestran la salida real de cada comando, tomada de su registro, sin los avisos de las librerías.
 
-Capturas a 1920 × 1080 en tema claro.
+Capturas a 1920 x 1080 en tema claro.
 
 **Front funcionando: mapa de susceptibilidad.** Cada color es una celda de 100 m, en València, L'Horta Sud y L'Horta
 Oest. A la derecha, la leyenda con el número de celdas de cada nivel.
@@ -175,49 +175,49 @@ pytest.ini
 .dockerignore
 .github/workflows/ci.yml
 src/
-├── config.py
-├── pipeline/
-│   ├── ingest.py
-│   ├── grid.py
-│   ├── sources.py
-│   ├── features.py
-│   ├── blocks.py
-│   ├── checks.py
-│   ├── run.py
-│   ├── evaluation.py
-│   ├── train.py
-│   └── predict.py
-├── backend/
-│   └── services.py
-└── frontend/
-    ├── app.py
-    └── components/
-        ├── cell_map.js / cell_map.css
-        ├── place_search.js / place_search.css
-        ├── theme_toggle.js / theme_toggle.css
-        └── __init__.py
+|-- config.py
+|-- pipeline/
+|   |-- ingest.py
+|   |-- grid.py
+|   |-- sources.py
+|   |-- features.py
+|   |-- blocks.py
+|   |-- checks.py
+|   |-- run.py
+|   |-- evaluation.py
+|   |-- train.py
+|   `-- predict.py
+|-- backend/
+|   `-- services.py
+`-- frontend/
+    |-- app.py
+    `-- components/
+        |-- cell_map.js / cell_map.css
+        |-- place_search.js / place_search.css
+        |-- theme_toggle.js / theme_toggle.css
+        `-- __init__.py
 tests/
-├── conftest.py
-├── test_features.py
-├── test_evaluation.py
-├── test_data.py
-├── test_model.py
-├── test_backend.py
-└── test_frontend.py
+|-- conftest.py
+|-- test_features.py
+|-- test_evaluation.py
+|-- test_data.py
+|-- test_model.py
+|-- test_backend.py
+`-- test_frontend.py
 environment/
-├── requirements.txt
-├── Dockerfile
-├── docker-compose.yml
-└── entrypoint.sh
+|-- requirements.txt
+|-- Dockerfile
+|-- docker-compose.yml
+`-- entrypoint.sh
 data/                        (no se versiona: raw está en Google Drive y el resto se genera)
 docs/
-├── DATOS.md
-├── ENTREGA_NF3.md
-├── MEJORAS_MODELO_NF3.md
-├── modelo_datos.png
-├── arquitectura.png
-├── capturas/
-└── entregas/
+|-- DATOS.md
+|-- ENTREGA_NF3.md
+|-- MEJORAS_MODELO_NF3.md
+|-- modelo_datos.png
+|-- arquitectura.png
+|-- capturas/
+`-- entregas/
 ```
 
 ## 7. Repositorio versionado y reproducible

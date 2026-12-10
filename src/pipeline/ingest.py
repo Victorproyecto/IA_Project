@@ -100,7 +100,7 @@ def build_mdt() -> None:
     En centímetros enteros ocupa ~47 MB (146 MB en metros con decimales) sin perder nada por encima de 1 cm, muy por
     debajo de la precisión del propio MDT. El fichero lleva el factor de
     escala (0,01) y sources lo aplica al leer. El mar (0 exacto) se conserva: la tierra que redondearía a 0 cm se
-    queda a ±1 cm. Sin margen: solo se muestrea dentro de las celdas.
+    queda a +/-1 cm. Sin margen: solo se muestrea dentro de las celdas.
     """
     sources = [rasterio.open(f) for f in _files("cnig_mdt05", "PNOA_MDT05_*.tif")]
     mosaic, transform = merge(sources, bounds=_area(sources[0].crs, margin_m=0))

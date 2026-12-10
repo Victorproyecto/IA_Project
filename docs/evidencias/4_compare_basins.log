@@ -1,0 +1,16 @@
+### 4_compare_basins (2026-12-10 20:04:23)
+ Container ia_project-test-run-0c3475e85208 Creating 
+ Container ia_project-test-run-0c3475e85208 Created 
+2026-12-10 19:04:26,192 compare_basins 45 cuencas; el 84 % de las celdas está en una cuenca que cae al menos un 80 % dentro de su oficial
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc Fondo (68 % dentro de BARRANC FONDO, 1911 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc del Palmar (71 % dentro de SIN NOMBRE, 387 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc del Realon (78 % dentro de BARRANC DEL REALON, 595 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc d'en Dolça (68 % dentro de BARRANC DE L'ENDOLÇA, 1935 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranco de la Soterraña (79 % dentro de BARRANCO DE SANTO DOMINGO, 249 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc de la Canyada de l'Alcaldet (69 % dentro de BARRANC DE LA CANYADA DE SISCAR, 256 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranco de Santo Domingo (69 % dentro de BARRANCO DE SANTO DOMINGO, 684 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc dels Felipons o dels Aspres (26 % dentro de SIN NOMBRE, 222 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc de les Carboneres (79 % dentro de SIN NOMBRE, 100 celdas)
+2026-12-10 19:04:26,193 compare_basins coincide peor: Barranc de la Saletta (42 % dentro de BARRANCO DE CAÑADAFRIA O DE POZALET, 334 celdas)
+2026-12-10 19:04:26,193 compare_basins escrito /app/data/procesados/comparacion_cuencas_miteco.csv
+### fin: código 0, 3 s

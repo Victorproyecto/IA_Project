@@ -131,7 +131,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
     controller?.abort();
     input.value = item.label;
     items = [];
-    render("Localizando…");
+    render("Localizando...");
     try {
       const located = await locate(item);
       render();
@@ -152,7 +152,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
       render(query.trim() && !items.length ? "Escribe al menos 3 letras para buscar calles" : undefined);
       return;
     }
-    render("Buscando direcciones…");
+    render("Buscando direcciones...");
     timer = setTimeout(async () => {
       controller = new AbortController();
       try {
