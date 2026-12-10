@@ -4,6 +4,9 @@
 // navegador (localStorage, clave "stActiveTheme-<ruta>-v2", valor "Light", "Dark" o "System"). Este botón escribe esa
 // misma clave y recarga la página. Si una versión futura de Streamlit cambia la clave, el botón deja de tener efecto y
 // el tema se sigue pudiendo cambiar desde el menú de ajustes.
+//
+// La primera vez (sin tema elegido), Streamlit seguiría el del sistema: se guarda el claro, que es el de la aplicación
+// por defecto, y si se estaba viendo oscuro se recarga una sola vez.
 
 const THEME_KEY = `stActiveTheme-${window.location.pathname}-v2`;
 // Iconos (SVG, iguales en todos los sistemas): la luna lleva al tema oscuro y el sol, al claro
@@ -19,6 +22,13 @@ function isDark() {
 }
 
 export default function ({ parentElement }) {
+  if (window.localStorage.getItem(THEME_KEY) === null) {
+    window.localStorage.setItem(THEME_KEY, JSON.stringify("Light"));
+    if (isDark()) {
+      window.location.reload();
+      return;
+    }
+  }
   let button = parentElement.querySelector(".dana-theme");
   if (!button) {
     button = document.createElement("button");
