@@ -50,6 +50,12 @@ BASINS_FILE = PREPARED_DIR / "cuencas_vertientes.gpkg"
 DRAINAGE_FILE = PREPARED_DIR / "desague_cuencas.tif"
 # Recorrido del cauce principal de cada cuenca, de la cabecera a su salida (para dibujar por dónde baja el agua)
 BASIN_STREAMS_FILE = PREPARED_DIR / "cauces_cuencas.gpkg"
+# Cuencas oficiales para comparar las nuestras (src/pipeline/compare_basins.py): subcuencas de ríos completos según
+# Pfafstetter modificado del MITECO, vertiente sur del Mediterráneo (docs/DATOS.md)
+MITECO_BASINS_FILE = RAW_DIR / "miteco_cuencas" / "rios_completos_med_sur" / "M_cuencas_rios_Med_Sur.shp"
+# Nuestra cuenca de la rambla del Poyo se cierra aguas abajo de la confluencia con la Horteta (donde empieza el Barranc
+# de Torrent): en el MITECO son dos cuencas, la del Barranc dels Cavalls y la de la Horteta
+MITECO_BASIN_GROUPS = {"rambla del Poyo": ["BARRANC DELS CAVALLS", "BARRANCO DE LA HORTETA"]}
 ZONE_BASINS_FILE = PROCESSED_DIR / "zone_basins.parquet"
 
 # Todo el trabajo espacial se hace en ETRS89 / UTM 30N; el mapa usa WGS84

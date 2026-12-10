@@ -316,7 +316,7 @@ def cell_card(row: pd.Series) -> dict:
     if pd.notna(row.get("basin_name")):
         # Solo si su agua llega a un cauce; en el llano o junto al mar, es el cauce principal más cercano, el que puede
         # desbordarse hasta aquí (la celda no está en su cuenca)
-        label = "Su agua va a parar a" if row["drain_kind"] == "cauce" else "Cauce más cercano"
+        label = "Según el relieve, su agua va a" if row["drain_kind"] == "cauce" else "Cauce más cercano"
         facts.append({"icon": "water", "label": label, "text": capitalized(row["basin_name"])})
     return {"place": row["place"], "where": where_text(row), "level": level, "color": COLORS[level],
             "summary": LEVEL_SUMMARY[level], "facts": facts}
@@ -367,17 +367,17 @@ def water_origin(row: pd.Series) -> None:
     st.html("<div class='inundai-section'>¿De dónde viene el agua?</div>")
     in_basin = row["drain_kind"] == "cauce"
     if in_basin and row["drain_area_km2"] >= MIN_DRAIN_KM2:
-        text = (f"El agua de esta celda va a parar a **{name}**, que en ese punto recoge la lluvia de "
-                f"**{es(row['drain_area_km2'])} km²**.")
+        text = (f"Según el relieve, el agua de esta celda va a parar a **{name}**, que en ese punto recoge la lluvia "
+                f"de **{es(row['drain_area_km2'])} km²**.")
     elif in_basin:
-        text = f"El agua de esta celda va a parar a **{name}**."
+        text = f"Según el relieve, el agua de esta celda va a parar a **{name}**."
     else:
         where = "va directamente al mar" if row["drain_kind"] == "mar" else (
             "se queda en el llano y va hacia la Albufera o el mar por acequias y alcantarillado")
         reach = (": si se desborda, su agua puede llegar hasta aquí" if row["dist_channel_km"] <= NEAR_CHANNEL_KM
                  else ", lejos de esta celda")
-        text = (f"El agua que cae en esta celda {where}, sin pasar por un barranco. El cauce principal más cercano es "
-                f"**{name}**, a {es(row['dist_channel_km'] * M_PER_KM)} m{reach}.")
+        text = (f"Según el relieve, el agua que cae en esta celda {where}, sin pasar por un barranco. El cauce "
+                f"principal más cercano es **{name}**, a {es(row['dist_channel_km'] * M_PER_KM)} m{reach}.")
     if row["basin_complete"]:
         towns = " y ".join(row["basin_towns"].rsplit(", ", 1))
         text += f" Su cuenca mide **{es(row['basin_area_km2'])} km²** y empieza en {towns}."
@@ -407,8 +407,9 @@ def water_origin(row: pd.Series) -> None:
         bbox = basin["properties"]["bbox"]
         show_basin(bbox if in_basin else union_bounds(bbox, services.get_zone_bounds(int(row["zone_id"]))))
         st.rerun()
-    st.caption("Calculado con el terreno (MDT05 del IGN y Copernicus DEM) y los cauces del IGN. Es contexto: el "
-               "modelo no lo usa.")
+    st.caption("Calculado con el relieve (MDT05 del IGN y Copernicus DEM, a 25 m) y los cauces del IGN, y comparado "
+               "con las cuencas oficiales del MITECO. No ve las obras de drenaje de autovías y canales ni el "
+               "alcantarillado: junto a ellas, el agua puede ir por otro lado. Es contexto: el modelo no lo usa.")
 
 
 # --- Ficha técnica (ventana) ------------------------------------------------------------------------------------
